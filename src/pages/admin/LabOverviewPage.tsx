@@ -9,11 +9,17 @@ import {
 import type { InventoryItem } from '../../features/equipment/model/inventory'
 import type { EquipmentEditorProps } from './EquipmentEditor'
 
-const metrics: { key: LabMetric; title: string; caption: string; icon: IconName }[] = [
-  { key: 'pending', title: 'На рассмотрении', caption: 'Заявки ждут решения', icon: 'clipboard' },
-  { key: 'issued', title: 'Техника на руках', caption: 'Выданные позиции', icon: 'box' },
-  { key: 'overdue', title: 'Просрочки', caption: 'Срок возврата истёк', icon: 'clock' },
-  { key: 'dispute', title: 'Споры по возврату', caption: 'Нужно проверить комплект', icon: 'info' },
+interface Metric {
+  key: LabMetric
+  title: string
+  icon: IconName
+}
+
+const metrics: Metric[] = [
+  { key: 'pending', title: 'На рассмотрении', icon: 'clipboard' },
+  { key: 'issued', title: 'Техника на руках', icon: 'box' },
+  { key: 'overdue', title: 'Просрочки', icon: 'clock' },
+  { key: 'dispute', title: 'Споры по возврату', icon: 'info' },
 ]
 
 function equipmentName(request: OverviewRequest, inventory: InventoryItem[]) {
@@ -45,6 +51,61 @@ function RequestSummary({
   )
 }
 
+function OverviewMetric({
+  metric: { key, title, icon },
+  requests,
+  inventory,
+}: {
+  metric: Metric
+  requests: OverviewRequest[]
+  inventory: InventoryItem[]
+}) {
+  const entries = getOverviewEntries(key, requests)
+
+  return (
+    <Modal
+      title={title}
+      triggerClassName={`admin-metric admin-metric-${key}`}
+      triggerLabel={`${title}, ${entries.length}`}
+      trigger={
+        <>
+          <span className="admin-metric-heading">
+            <Icon
+              name={icon}
+              className="admin-metric-symbol"
+            />
+            <span className="admin-metric-title">{title}</span>
+          </span>
+          <span className="admin-metric-footer">
+            <span className="admin-metric-number">{entries.length}</span>
+            <span
+              className="admin-metric-indicator"
+              aria-hidden="true"
+            >
+              <Icon name="arrow" />
+            </span>
+          </span>
+        </>
+      }
+    >
+      {entries.length ? (
+        <ul className="admin-dialog-list">
+          {entries.map((request) => (
+            <li key={request.id}>
+              <RequestSummary
+                request={request}
+                inventory={inventory}
+              />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p>Пока нет записей.</p>
+      )}
+    </Modal>
+  )
+}
+
 export function LabOverviewPage({
   inventory,
   requests,
@@ -62,42 +123,16 @@ export function LabOverviewPage({
         className="admin-metrics"
         aria-label="Состояние лаборатории"
       >
-        {metrics.map(({ key, title, caption, icon }) => {
-          const entries = getOverviewEntries(key, requests)
-          return (
-            <Modal
-              key={key}
-              title={title}
-              triggerClassName={`admin-metric admin-metric-${key}`}
-              trigger={
-                <>
-                  <span className="admin-metric-title">
-                    {title}
-                    <span className="admin-metric-icon">
-                      <Icon name={icon} />
-                    </span>
-                  </span>
-                  <strong className="admin-metric-number">{entries.length}</strong>
-                  <span className="admin-metric-caption">
-                    {caption}
-                    <Icon name="arrow" />
-                  </span>
-                </>
-              }
-            >
-              <ul className="admin-dialog-list">
-                {entries.map((request) => (
-                  <li key={request.id}>
-                    <RequestSummary
-                      request={request}
-                      inventory={inventory}
-                    />
-                  </li>
-                ))}
-              </ul>
-            </Modal>
-          )
-        })}
+        <div className="admin-metrics-grid">
+          {metrics.map((metric) => (
+            <OverviewMetric
+              key={metric.key}
+              metric={metric}
+              requests={requests}
+              inventory={inventory}
+            />
+          ))}
+        </div>
       </section>
 
       <section

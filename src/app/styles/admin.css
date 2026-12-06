@@ -135,70 +135,111 @@
 }
 
 .admin-metrics {
+  container-type: inline-size;
+}
+
+.admin-metrics-grid {
   @apply grid grid-cols-4 gap-3;
 }
 
 .admin-metric {
-  --metric-ink: #51555a;
-  --metric-background: var(--admin-surface);
-  --metric-border: var(--color-line);
-  --metric-icon: var(--admin-neutral);
-  @apply grid min-w-0 content-between gap-2 rounded-[--spacing(7)] border px-5 py-4;
-  background: var(--metric-background);
-  border-color: var(--metric-border);
-}
-
-.admin-metric:hover {
-  border-color: var(--metric-ink);
+  @apply grid min-h-37 min-w-0 grid-rows-[auto_1fr] items-start gap-4 rounded-[--spacing(8)] p-4;
+  background: var(--metric-surface);
+  color: var(--metric-ink);
 }
 
 .admin-metric-pending {
-  --metric-ink: #852460;
-  --metric-background: #fff0fa;
-  --metric-border: #efcfe5;
-  --metric-icon: var(--admin-soft-pink);
+  --metric-surface: #fff7db;
+  --metric-marker: #ffe27a;
+  --metric-ink: #483405;
+}
+
+.admin-metric-issued {
+  --metric-surface: #edf5fd;
+  --metric-marker: #cfe5fb;
+  --metric-ink: #1d4876;
 }
 
 .admin-metric-overdue {
-  --metric-ink: #734f17;
-  --metric-background: #fff5e3;
-  --metric-border: #ead4a8;
-  --metric-icon: #f8e7c7;
+  --metric-surface: #fff1e9;
+  --metric-marker: #ffceaf;
+  --metric-ink: #74331c;
 }
 
 .admin-metric-dispute {
-  --metric-ink: #8d3931;
-  --metric-background: #fff0ed;
-  --metric-border: #efd1cc;
-  --metric-icon: #f8dcd7;
+  --metric-surface: #fbf0fb;
+  --metric-marker: #efcff0;
+  --metric-ink: #62316b;
 }
 
-.admin-metric-title,
-.admin-metric-caption {
-  @apply flex items-center justify-between gap-2;
+.admin-metric:hover,
+.admin-metric:focus-visible {
+  background: color-mix(in srgb, var(--metric-surface), var(--metric-marker) 22%);
 }
 
-.admin-metric-title {
-  @apply text-body leading-tight font-bold;
+.admin-metric:active {
+  background: color-mix(in srgb, var(--metric-surface), var(--metric-marker) 42%);
 }
 
-.admin-metric-icon {
-  @apply grid size-10 shrink-0 place-items-center rounded-full;
-  color: var(--metric-ink);
-  background: var(--metric-icon);
+.admin-metric-heading {
+  @apply flex min-w-0 items-center gap-2 text-title-xs;
+  font-size: clamp(1.125rem, 0.9rem + 0.55cqi, 1.375rem);
+}
+
+.admin-metric-heading .admin-metric-symbol {
+  @apply size-[1.2em];
+}
+
+.admin-metric-footer {
+  @apply flex items-end justify-between gap-2 self-end text-display-lg;
+  font-size: clamp(2.5rem, 2rem + 2.5cqi, 3.5rem);
+}
+
+.admin-metric-indicator {
+  @apply grid size-[1em] shrink-0 place-items-center rounded-full;
+  background: color-mix(in srgb, var(--metric-marker) 55%, transparent);
+}
+
+.admin-metric-indicator .icon {
+  @apply size-4;
+}
+
+.admin-metric:hover .admin-metric-indicator,
+.admin-metric:focus-visible .admin-metric-indicator {
+  background: var(--metric-marker);
 }
 
 .admin-metric-number {
-  @apply text-display-lg leading-none font-bold tabular-nums;
+  @apply leading-none font-semibold tabular-nums;
 }
 
-.admin-metric-caption {
-  @apply mt-2 text-body-sm leading-snug text-muted;
+.admin-metric-title {
+  @apply min-w-0 leading-snug font-semibold;
+  overflow-wrap: anywhere;
 }
 
-.admin-metric-caption .icon {
-  @apply size-4.5;
-  color: var(--metric-ink);
+@media (prefers-reduced-motion: no-preference) {
+  .admin-metric {
+    transition: background-color 180ms ease-out;
+  }
+}
+
+@container (width < 52rem) {
+  .admin-metrics-grid {
+    @apply grid-cols-2;
+  }
+}
+
+@container (width < 25rem) {
+  .admin-metric {
+    @apply min-h-30 gap-3 rounded-3xl p-3;
+  }
+}
+
+@container (width < 24rem) {
+  .admin-metrics-grid {
+    @apply grid-cols-1;
+  }
 }
 
 .admin-section,
@@ -400,9 +441,6 @@
   .admin-main {
     @apply p-7;
   }
-  .admin-metrics {
-    @apply grid-cols-2;
-  }
   .admin-filters {
     @apply grid-cols-3;
   }
@@ -441,7 +479,6 @@
 }
 
 @media (width <= 32rem) {
-  .admin-metrics,
   .admin-filters,
   .admin-editor {
     @apply grid-cols-1;
