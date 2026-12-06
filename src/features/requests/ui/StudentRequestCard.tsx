@@ -1,5 +1,5 @@
 import { equipmentMocks } from '../../equipment'
-import { eventMocks } from '../../events'
+import { useLabEvents } from '../../events'
 import { Icon } from '../../../shared/ui/Icon'
 import type { StudentRequest } from '../model/draft'
 import { requestStatusLabels, requestStatusHints, formatRequestPeriod } from '../model/presentation'
@@ -8,7 +8,8 @@ export function StudentRequestCard({ request }: { request: StudentRequest }) {
   const equipment = request.equipmentIds.flatMap((id) =>
     equipmentMocks.filter((item) => item.id === id),
   )
-  const event = eventMocks.find((entry) => entry.id === request.eventId)
+  const labEvents = useLabEvents()
+  const event = labEvents.find((entry) => entry.id === request.eventId)
   return (
     <article
       className="student-request-card"

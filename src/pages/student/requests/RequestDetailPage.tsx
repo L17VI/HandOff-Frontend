@@ -1,6 +1,7 @@
+import { requestStatusHints } from '../../../features/requests/model/presentation'
 import { useEffect, useRef, useState } from 'react'
 import { formatPeriod, type Equipment } from '../../../features/equipment'
-import { eventMocks } from '../../../features/events'
+import { useLabEvents } from '../../../features/events'
 import {
   RequestHistory,
   RequestActionDialog,
@@ -32,6 +33,7 @@ export function RequestDetailPage({
   equipment: catalog,
   onAction,
 }: RequestDetailPageProps) {
+  const labEvents = useLabEvents()
   const [notice, setNotice] = useState('')
   const noticeRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -57,7 +59,7 @@ export function RequestDetailPage({
   }
 
   const equipment = request.equipmentIds.flatMap((id) => catalog.filter((item) => item.id === id))
-  const event = eventMocks.find((entry) => entry.id === request.eventId)
+  const event = labEvents.find((entry) => entry.id === request.eventId)
   const approved = request.status === 'approved'
   const issued = request.status === 'issued'
   const pending = request.status === 'pending'
@@ -222,9 +224,11 @@ export function RequestDetailPage({
                     ? 'После одобрения здесь появятся инструкции по получению. Пока оборудование не забронировано.'
                     : request.status === 'return_pending'
                       ? 'Вы отметили возврат. Сотрудник проверит состав и состояние оборудования, затем закроет заявку.'
-                      : request.status === 'returned'
-                        ? 'Сотрудник подтвердил возврат комплекта. Заявка завершена.'
-                        : 'Эта заявка закрыта. При необходимости выберите оборудование и подайте новую.'}
+                      : request.status === 'dispute'
+                        ? requestStatusHints.dispute
+                        : request.status === 'returned'
+                          ? 'Сотрудник подтвердил возврат комплекта. Заявка завершена.'
+                          : 'Эта заявка закрыта. При необходимости выберите оборудование и подайте новую.'}
                 </p>
                 {pending && <div className="request-detail-actions">{actionDialog('cancel')}</div>}
               </div>

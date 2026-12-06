@@ -1,5 +1,7 @@
+import { blocksBookingAfterReturn } from './features/requests/model/staffReturn'
 import { staffOnlyRequests } from './features/lab-overview/overviewMocks'
 import {
+  countsAsEventBooking,
   isReserved,
   toStaffRequest,
   type StaffRequest,
@@ -21,7 +23,7 @@ import { RequestSentPage } from './pages/student/requests/RequestSentPage'
 import { RequestDetailPage } from './pages/student/requests/RequestDetailPage'
 import { ReturnEquipmentPage } from './pages/student/requests/ReturnEquipmentPage'
 import { EventsPage } from './pages/student/events/EventsPage'
-import { eventMocks, type LabEvent } from './features/events'
+import { eventMocks, LabEventsContext, useLabEvents, type LabEvent } from './features/events'
 import { currentUserMock } from './features/users'
 import {
   useNotifications,
@@ -40,6 +42,7 @@ function App() {
   const [maxBookingDays, setMaxBookingDays] = useState(defaultMaxBookingDays)
   const [inventory, setInventory] = useState(inventoryMocks)
   const [locations, setLocations] = useState(storageMocks)
+  const [events, setEvents] = useState(eventMocks)
 
   const [studentRequests, setStudentRequests] = useState(requestMocks)
   const [otherRequests, setOtherRequests] = useState(staffOnlyRequests)
@@ -54,48 +57,78 @@ function App() {
     setStudentRequests((current) =>
       current.map((request) => {
         const updated = next.find(({ id }) => id === request.id)
-        if (!updated || updated.status === 'dispute') {
+        if (!updated) {
           return request
         }
-        const { status, range, history, extension, rejectionReason, ownerApproval } = updated
-        return { ...request, status, range, history, extension, rejectionReason, ownerApproval }
+        const {
+          status,
+          range,
+          history,
+          extension,
+          rejectionReason,
+          ownerApproval,
+          returnInspection,
+        } = updated
+        return {
+          ...request,
+          status,
+          range,
+          history,
+          extension,
+          rejectionReason,
+          ownerApproval,
+          returnInspection,
+        }
       }),
     )
   }
 
-  if (role === 'admin' || role === 'curator') {
-    return (
-      <AdminApp
-        role={role}
-        requests={staffRequests}
-        onSaveRequests={saveStaffRequests}
-        onLogout={signOut}
-        maxBookingDays={maxBookingDays}
-        onSaveBookingDays={setMaxBookingDays}
-        inventory={inventory}
-        setInventory={setInventory}
-        locations={locations}
-        setLocations={setLocations}
-      />
-    )
-  }
+  const labEvents = events.map((event) => ({
+    ...event,
+    bookings: staffRequests
+      .filter((request) => request.eventId === event.id && countsAsEventBooking(request))
+      .flatMap(({ equipmentIds, range }) =>
+        equipmentIds.map((equipmentId) => ({ equipmentId, range })),
+      ),
+  }))
 
-  return role === 'student' ? (
-    <StudentApp
-      onLogout={signOut}
-      maxBookingDays={maxBookingDays}
-      equipment={getStudentEquipment(inventory, locations).map((item) => ({
-        ...item,
-        reservedRanges: staffRequests
-          .filter((request) => isReserved(request) && request.equipmentIds.includes(item.id))
-          .map(({ range }) => range),
-      }))}
-      studentRequests={studentRequests}
-      setStudentRequests={setStudentRequests}
-      lastRequestId={Math.max(0, ...staffRequests.map(({ id }) => Number(id)))}
-    />
-  ) : (
-    <LoginPage onSignIn={signIn} />
+  return (
+    <LabEventsContext value={labEvents}>
+      {role === 'admin' || role === 'curator' ? (
+        <AdminApp
+          role={role}
+          requests={staffRequests}
+          onSaveRequests={saveStaffRequests}
+          onLogout={signOut}
+          maxBookingDays={maxBookingDays}
+          onSaveBookingDays={setMaxBookingDays}
+          inventory={inventory}
+          setInventory={setInventory}
+          locations={locations}
+          setLocations={setLocations}
+          onCreateEvent={(event) => setEvents((current) => [...current, event])}
+        />
+      ) : role === 'student' ? (
+        <StudentApp
+          onLogout={signOut}
+          maxBookingDays={maxBookingDays}
+          equipment={getStudentEquipment(inventory, locations).map((item) => ({
+            ...item,
+            status: staffRequests.some((request) => blocksBookingAfterReturn(request, item.id))
+              ? 'closed'
+              : item.status,
+            reservedRanges: staffRequests
+              .filter((request) => isReserved(request) && request.equipmentIds.includes(item.id))
+              .map(({ range }) => range),
+          }))}
+          studentRequests={studentRequests}
+          setStudentRequests={setStudentRequests}
+          lastRequestId={Math.max(0, ...staffRequests.map(({ id }) => Number(id)))}
+        />
+      ) : (
+        <LoginPage onSignIn={signIn} />
+      )}
+    </LabEventsContext>
   )
 }
 
@@ -125,7 +158,8 @@ function StudentApp({
   const isEvents = routePath === '#/events'
   const isProfile = routePath === '#/profile'
   const isNotifications = routePath === '#/notifications'
-  const catalogEvent = eventMocks.find(
+  const events = useLabEvents()
+  const catalogEvent = events.find(
     (event) =>
       event.id === draft.eventId &&
       event.id === new URLSearchParams(route.split('?')[1]).get('event'),
@@ -233,7 +267,7 @@ function StudentApp({
   } else if (isEvents) {
     page = (
       <EventsPage
-        events={eventMocks}
+        events={events}
         onChooseEquipment={chooseEvent}
       />
     )

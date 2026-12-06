@@ -1,3 +1,4 @@
+import { useLabEvents } from '../../../features/events'
 import { useState } from 'react'
 import { formatPeriod } from '../../../features/equipment'
 import {
@@ -20,9 +21,10 @@ export function RequestsPage({
   draft: RequestDraftData
   requests: StudentRequest[]
 }) {
+  const labEvents = useLabEvents()
   const [tab, setTab] = useState<RequestTab>('all')
   const [query, setQuery] = useState('')
-  const visible = filterRequests(requests, tab, query)
+  const visible = filterRequests(requests, tab, query, labEvents)
   const hasDraft = draft.equipmentIds.length > 0
   function resetFilters() {
     setTab('all')

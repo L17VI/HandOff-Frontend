@@ -4,7 +4,15 @@ import { Modal } from '../../shared/ui/Modal'
 import type { OverviewRequest } from '../../features/lab-overview/overviewMocks'
 
 export type AdminSection =
-  'overview' | 'catalog' | 'storage' | 'users' | 'settings' | 'management' | 'requests'
+  | 'overview'
+  | 'catalog'
+  | 'storage'
+  | 'users'
+  | 'settings'
+  | 'management'
+  | 'requests'
+  | 'returns'
+  | 'events'
 
 const sections: {
   label: string
@@ -21,10 +29,22 @@ const sections: {
     href: '#/staff/requests',
     forCurator: true,
   },
-  { label: 'Выдача и возврат', icon: 'return', forCurator: true },
+  {
+    label: 'Выдача и возврат',
+    icon: 'return',
+    page: 'returns',
+    href: '#/staff/returns',
+    forCurator: true,
+  },
   { label: 'Каталог', icon: 'box', page: 'catalog', href: '#/admin/catalog' },
   { label: 'Места хранения', icon: 'pin', page: 'storage', href: '#/admin/storage' },
-  { label: 'Мероприятия', icon: 'calendar', forCurator: true },
+  {
+    label: 'Мероприятия',
+    icon: 'calendar',
+    page: 'events',
+    href: '#/staff/events',
+    forCurator: true,
+  },
   { label: 'Пользователи', icon: 'user', page: 'users', href: '#/admin/users' },
   { label: 'Доступ и хранение', icon: 'shield', page: 'management', href: '#/admin/management' },
   { label: 'Настройки', icon: 'sliders', page: 'settings', href: '#/admin/settings' },

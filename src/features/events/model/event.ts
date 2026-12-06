@@ -9,3 +9,8 @@ export interface LabEvent {
   kind: 'internal' | 'external'
   bookings: { equipmentId: string; range: DateRange }[]
 }
+
+export const eventKindLabels: Record<LabEvent['kind'], string> = {
+  internal: 'Внутреннее',
+  external: 'Внешнее',
+}

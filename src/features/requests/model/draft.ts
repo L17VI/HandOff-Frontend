@@ -11,13 +11,24 @@ export interface RequestDraftData {
 export interface StudentRequest extends RequestDraftData {
   id: string
   status:
-    'pending' | 'approved' | 'issued' | 'return_pending' | 'returned' | 'rejected' | 'cancelled'
+    | 'pending'
+    | 'approved'
+    | 'issued'
+    | 'return_pending'
+    | 'dispute'
+    | 'returned'
+    | 'rejected'
+    | 'cancelled'
   history: RequestHistoryEntry[]
   rejectionReason?: string
   ownerApproval?: 'confirmed' | 'deferred'
   extension?: { requestedEnd: string; reason: string }
+  returnInspection?: { items: Record<string, ReturnItemState>; issue: ReturnIssue; comment: string }
   returnReport?: { returnedEquipmentIds: string[]; issue: string; submittedAt: string }
 }
+
+export type ReturnItemState = 'unchecked' | 'present' | 'missing' | 'damaged'
+export type ReturnIssue = 'incomplete' | 'damage' | 'other'
 
 export interface RequestHistoryEntry {
   kind:
@@ -25,6 +36,7 @@ export interface RequestHistoryEntry {
     | 'approved'
     | 'received'
     | 'return_marked'
+    | 'return_disputed'
     | 'returned'
     | 'cancelled'
     | 'extension_requested'

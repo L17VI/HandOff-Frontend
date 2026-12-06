@@ -47,7 +47,7 @@ function RequestSummary({
       </span>
       <a
         className="admin-item-link"
-        href={`#/staff/requests/${request.id}`}
+        href={`#/staff/${request.status === 'dispute' ? 'returns' : 'requests'}/${request.id}`}
       >
         Открыть заявку
       </a>
@@ -187,7 +187,7 @@ export function LabOverviewPage({
                             {related && ` и № ${related.id}`}
                             <a
                               className="admin-item-link"
-                              href={`#/staff/requests/${request.id}`}
+                              href={`#/staff/${request.status === 'dispute' ? 'returns' : 'requests'}/${request.id}`}
                             >
                               Открыть заявку
                             </a>

@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { RequestDraft, type RequestDraftData, type RequestErrors } from '../../../features/requests'
-import { eventMocks } from '../../../features/events'
+import { useLabEvents } from '../../../features/events'
 import { formatPeriod } from '../../../features/equipment'
 import { Icon } from '../../../shared/ui/Icon'
 import './requests.css'
@@ -20,6 +20,7 @@ export function NewRequestPage({
   onRemove,
   onSubmit,
 }: NewRequestPageProps) {
+  const labEvents = useLabEvents()
   const [errors, setErrors] = useState<RequestErrors>({})
   const formRef = useRef<HTMLFormElement>(null)
 
@@ -186,7 +187,7 @@ export function NewRequestPage({
                 >
                   Выберите мероприятие
                 </option>
-                {eventMocks.map((event) => (
+                {labEvents.map((event) => (
                   <option
                     key={event.id}
                     value={event.id}

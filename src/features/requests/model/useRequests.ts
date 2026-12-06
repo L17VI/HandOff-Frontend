@@ -2,6 +2,7 @@ import { useState, type Dispatch, type SetStateAction } from 'react'
 import type { DateRange, Equipment } from '../../equipment'
 import { createEmptyDraft, type RequestAction, type StudentRequest } from './draft'
 import { applyRequestAction } from './actions'
+import { useLabEvents } from '../../events'
 import { validateRequest } from './validation'
 
 export function useRequests(
@@ -11,6 +12,7 @@ export function useRequests(
   setRequests: Dispatch<SetStateAction<StudentRequest[]>>,
   lastRequestId: number,
 ) {
+  const events = useLabEvents()
   const [draft, setDraft] = useState(createEmptyDraft)
 
   function addEquipment(equipmentId: string, range: DateRange) {
@@ -31,7 +33,7 @@ export function useRequests(
   }
 
   function submitRequest() {
-    const errors = validateRequest(draft, maxBookingDays, equipment)
+    const errors = validateRequest(draft, maxBookingDays, equipment, events)
     if (Object.keys(errors).length) {
       return errors
     }

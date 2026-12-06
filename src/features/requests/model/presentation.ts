@@ -1,5 +1,5 @@
 import { equipmentMocks, formatPeriod, type DateRange } from '../../equipment'
-import { eventMocks } from '../../events'
+import { eventMocks, type LabEvent } from '../../events'
 import type { StudentRequest } from './draft'
 
 export const requestStatusLabels: Record<StudentRequest['status'], string> = {
@@ -10,6 +10,7 @@ export const requestStatusLabels: Record<StudentRequest['status'], string> = {
   rejected: 'Отклонено',
   cancelled: 'Отменено',
   return_pending: 'Возврат на проверке',
+  dispute: 'Спор по возврату',
 }
 
 export const requestStatusHints: Record<StudentRequest['status'], string> = {
@@ -20,6 +21,7 @@ export const requestStatusHints: Record<StudentRequest['status'], string> = {
   rejected: 'Заявка отклонена. Подберите другое оборудование или даты.',
   cancelled: 'Заявка отменена, оборудование не зарезервировано.',
   return_pending: 'Вы отметили возврат. Сотрудник лаборатории проверит комплект.',
+  dispute: 'Сотрудник обнаружил расхождение при возврате.',
 }
 
 export const requestTabs = [
@@ -37,14 +39,19 @@ export function matchesRequestTab(request: StudentRequest, tab: RequestTab) {
     tab === 'all' ||
     (tab === 'completed'
       ? ['returned', 'rejected', 'cancelled'].includes(request.status)
-      : request.status === tab)
+      : request.status === tab || (tab === 'return_pending' && request.status === 'dispute'))
   )
 }
 
-export function filterRequests(requests: StudentRequest[], tab: RequestTab, query: string) {
+export function filterRequests(
+  requests: StudentRequest[],
+  tab: RequestTab,
+  query: string,
+  events: LabEvent[] = eventMocks,
+) {
   const search = query.trim().toLocaleLowerCase('ru')
   return requests.filter((request) => {
-    const event = eventMocks.find((entry) => entry.id === request.eventId)
+    const event = events.find((entry) => entry.id === request.eventId)
     const equipmentNames = request.equipmentIds
       .map((id) => equipmentMocks.find((item) => item.id === id)?.name || '')
       .join(' ')

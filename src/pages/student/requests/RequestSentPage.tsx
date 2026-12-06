@@ -1,4 +1,4 @@
-import { eventMocks } from '../../../features/events'
+import { useLabEvents } from '../../../features/events'
 import {
   formatRequestPeriod,
   requestStatusLabels,
@@ -9,6 +9,7 @@ import './requests.css'
 import './request-overview.css'
 
 export function RequestSentPage({ request }: { request?: StudentRequest }) {
+  const labEvents = useLabEvents()
   if (!request) {
     return (
       <div className="requests-page">
@@ -53,7 +54,7 @@ export function RequestSentPage({ request }: { request?: StudentRequest }) {
           </div>
           <div>
             <dt>Мероприятие</dt>
-            <dd>{eventMocks.find((event) => event.id === request.eventId)?.name}</dd>
+            <dd>{labEvents.find((event) => event.id === request.eventId)?.name}</dd>
           </div>
         </dl>
         <span className={`request-status status-${request.status}`}>

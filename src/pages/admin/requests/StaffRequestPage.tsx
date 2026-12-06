@@ -1,3 +1,5 @@
+import { needsReturnReview } from '../../../features/requests/model/staffReturn'
+import { useLabEvents } from '../../../features/events'
 import { useState } from 'react'
 import { formatPeriod } from '../../../features/equipment'
 import type { InventoryItem } from '../../../features/equipment/model/inventory'
@@ -34,6 +36,7 @@ export function StaffRequestPage({
   locations,
   onDecision,
 }: StaffRequestPageProps) {
+  const labEvents = useLabEvents()
   const conflicts = getPendingConflicts(request, requests)
   const sharedItems = request.equipmentIds.filter((id) =>
     conflicts.some((entry) => entry.equipmentIds.includes(id)),
@@ -49,7 +52,17 @@ export function StaffRequestPage({
         title={`Заявка № ${request.id}`}
         description={`${request.requester}, ${formatPeriod(request.range)} ${request.range.start.slice(0, 4)}`}
       >
-        <StaffRequestBadge request={request} />
+        <div className="admin-form-actions">
+          <StaffRequestBadge request={request} />
+          {(needsReturnReview(request) || request.status === 'returned') && (
+            <a
+              className="admin-secondary"
+              href={`#/staff/returns/${request.id}`}
+            >
+              {needsReturnReview(request) ? 'Проверить возврат' : 'Посмотреть возврат'}
+            </a>
+          )}
+        </div>
       </AdminHeading>
 
       <div className="staff-request-grid">
@@ -61,7 +74,7 @@ export function StaffRequestPage({
           <dl className="staff-request-fields">
             <div>
               <dt>Мероприятие</dt>
-              <dd>{staffEventName(request)}</dd>
+              <dd>{staffEventName(request, labEvents)}</dd>
             </div>
             <div>
               <dt>Тип задачи</dt>

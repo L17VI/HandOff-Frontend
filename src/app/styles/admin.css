@@ -933,3 +933,51 @@
     @apply grid-cols-1;
   }
 }
+
+.staff-return-grid {
+  @apply grid grid-cols-[minmax(0,2.25fr)_minmax(0,1fr)] items-start gap-5;
+}
+
+.staff-return-alert {
+  @apply flex-wrap items-center bg-[#f7e3df] text-[#893930];
+}
+
+.staff-return-alert > div {
+  @apply min-w-0 flex-1;
+}
+
+.staff-return-alert > a {
+  @apply shrink-0 bg-white;
+}
+
+.staff-return-grid .admin-table-frame {
+  @apply mb-0;
+}
+
+.staff-return-grid .admin-select select {
+  @apply min-w-0;
+}
+
+.staff-event-dates {
+  @apply grid grid-cols-2 gap-3;
+}
+
+.staff-form-error {
+  @apply text-body-sm font-semibold text-red-800;
+}
+
+@media (width < 74rem) {
+  .staff-return-grid {
+    @apply grid-cols-1;
+  }
+}
+
+@media (width < 32rem) {
+  .staff-return-alert > a {
+    @apply w-full justify-center;
+  }
+
+  .staff-event-dates {
+    @apply grid-cols-1;
+  }
+}

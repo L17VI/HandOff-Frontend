@@ -1,3 +1,9 @@
+import { useLabEvents, type LabEvent } from '../features/events'
+import { StaffReturnsPage } from '../pages/staff/returns/StaffReturnsPage'
+import { ReturnReviewPage, staffReturnsHref } from '../pages/staff/returns/ReturnReviewPage'
+import { StaffEventsPage, staffEventsHref } from '../pages/staff/events/StaffEventsPage'
+import { NewStaffEventPage, StaffEventPage } from '../pages/staff/events/StaffEventPage'
+import { needsReturnReview } from '../features/requests/model/staffReturn'
 import { useEffect, useState, type Dispatch, type SetStateAction } from 'react'
 import { AdminLayout, type AdminSection } from './layouts/AdminLayout'
 import { AdminCatalogPage } from '../pages/admin/AdminCatalogPage'
@@ -29,6 +35,8 @@ import './styles/admin.css'
 const titles: Record<AdminSection, string> = {
   overview: 'Обзор лаборатории',
   requests: 'Заявки',
+  returns: 'Выдача и возврат',
+  events: 'Мероприятия',
   catalog: 'Каталог',
   storage: 'Места хранения',
   users: 'Пользователи',
@@ -41,6 +49,12 @@ const newEquipmentRoute = '#/admin/equipment/new'
 const newAccountRoute = '#/admin/users/new'
 
 function getAdminSection(route: string): AdminSection {
+  if (route === staffReturnsHref || route.startsWith(`${staffReturnsHref}/`)) {
+    return 'returns'
+  }
+  if (route === staffEventsHref || route.startsWith(`${staffEventsHref}/`)) {
+    return 'events'
+  }
   if (route === staffRequestsHref || route.startsWith(`${staffRequestsHref}/`)) {
     return 'requests'
   }
@@ -83,7 +97,9 @@ export function AdminApp({
   setInventory,
   locations,
   setLocations,
+  onCreateEvent,
 }: {
+  onCreateEvent: (event: LabEvent) => void
   role: 'admin' | 'curator'
   requests: OverviewRequest[]
   onSaveRequests: (requests: OverviewRequest[]) => void
@@ -98,7 +114,22 @@ export function AdminApp({
   const [route, setRoute] = useState(() => window.location.hash)
   const [accounts, setAccounts] = useState(accountMocks)
   const [notice, setNotice] = useState<{ route: string; message: string } | null>(null)
-  const section = role === 'curator' ? 'requests' : getAdminSection(route)
+  const events = useLabEvents()
+  const routeSection = getAdminSection(route)
+  const section =
+    role === 'curator' && !['requests', 'returns', 'events'].includes(routeSection)
+      ? 'requests'
+      : routeSection
+  const returnId = route.startsWith(`${staffReturnsHref}/`)
+    ? route.slice(staffReturnsHref.length + 1)
+    : ''
+  const returnRequest = requests.find(
+    (entry) => entry.id === returnId && (needsReturnReview(entry) || entry.status === 'returned'),
+  )
+  const eventId = route.startsWith(`${staffEventsHref}/`)
+    ? route.slice(staffEventsHref.length + 1)
+    : ''
+  const labEvent = events.find((entry) => entry.id === eventId)
   const requestRoute = route.match(/^#\/staff\/requests\/(\d+)(\/reject)?$/)
   const staffRequest = requestRoute && requests.find((entry) => entry.id === requestRoute[1])
   const isEquipment = route.startsWith(equipmentPath)
@@ -112,6 +143,10 @@ export function AdminApp({
     title = staffRequest
       ? `${requestRoute[2] ? 'Отклонить заявку' : 'Заявка'} № ${staffRequest.id}`
       : 'Заявка не найдена'
+  } else if (section === 'returns' && returnId) {
+    title = returnRequest ? `Возврат по заявке № ${returnId}` : 'Возврат не найден'
+  } else if (section === 'events' && eventId) {
+    title = eventId === 'new' ? 'Новое мероприятие' : (labEvent?.name ?? 'Мероприятие не найдено')
   } else if (role === 'admin' && isEquipment) {
     title = isClosingBooking
       ? 'Закрыть оборудование для брони'
@@ -243,6 +278,18 @@ export function AdminApp({
     return undefined
   }
 
+  function saveReturn(next: OverviewRequest) {
+    onSaveRequests(updateList(requests, next))
+    showNotice(
+      next.status === 'returned' ? 'Возврат подтверждён.' : 'Спор сохранён в истории заявки.',
+    )
+  }
+
+  function createEvent(event: LabEvent) {
+    onCreateEvent(event)
+    showNotice('Мероприятие создано.', `${staffEventsHref}/${event.id}`)
+  }
+
   const editor = { inventory, locations, onSave: saveItem }
   const message = notice?.route === route ? notice.message : ''
   let page = (
@@ -290,6 +337,50 @@ export function AdminApp({
         />
       )
     }
+  } else if (section === 'returns') {
+    page = returnRequest ? (
+      <ReturnReviewPage
+        key={returnRequest.id}
+        request={returnRequest}
+        inventory={inventory}
+        locations={locations}
+        onSave={saveReturn}
+      />
+    ) : returnId ? (
+      <>
+        <AdminBackLink
+          href={staffReturnsHref}
+          label="К выдаче и возврату"
+        />
+        <h1 className="admin-empty">Возврат не найден</h1>
+      </>
+    ) : (
+      <StaffReturnsPage
+        requests={requests}
+        inventory={inventory}
+      />
+    )
+  } else if (section === 'events') {
+    page =
+      eventId === 'new' ? (
+        <NewStaffEventPage onSave={createEvent} />
+      ) : labEvent ? (
+        <StaffEventPage
+          event={labEvent}
+          requests={requests}
+          inventory={inventory}
+        />
+      ) : eventId ? (
+        <>
+          <AdminBackLink
+            href={staffEventsHref}
+            label="К мероприятиям"
+          />
+          <h1 className="admin-empty">Мероприятие не найдено</h1>
+        </>
+      ) : (
+        <StaffEventsPage requests={requests} />
+      )
   } else if (route === newEquipmentRoute) {
     page = <NewEquipmentPage {...editor} />
   } else if (route === newAccountRoute) {

@@ -20,6 +20,25 @@ export const requestMocks: StudentRequest[] = [
     ],
   },
   {
+    id: '046',
+    equipmentIds: ['035', '028'],
+    status: 'return_pending',
+    range: { start: '2026-11-29', end: '2026-11-30' },
+    eventId: 'exhibition',
+    location: 'Внешняя площадка',
+    comment: '',
+    returnReport: {
+      returnedEquipmentIds: ['035'],
+      issue: 'Проектор вернула. Кабеля HDMI в комплекте не было.',
+      submittedAt: '2026-11-30T14:20:00+10:00',
+    },
+    history: [
+      { kind: 'return_marked', at: '2026-11-30T14:20:00+10:00' },
+      { kind: 'received', at: '2026-11-29T10:15:00+10:00' },
+      { kind: 'approved', at: '2026-11-27T11:08:00+10:00' },
+    ],
+  },
+  {
     id: '041',
     status: 'approved',
     equipmentIds: ['035', '028'],

@@ -1,3 +1,4 @@
+import { useLabEvents } from '../../../features/events'
 import { useState } from 'react'
 import { formatPeriod } from '../../../features/equipment'
 import type { InventoryItem } from '../../../features/equipment/model/inventory'
@@ -56,6 +57,7 @@ export function StaffQueuePage({
   requests: StaffRequest[]
   inventory: InventoryItem[]
 }) {
+  const labEvents = useLabEvents()
   const [view, setView] = useState<QueueView>('pending')
   const [query, setQuery] = useState('')
   const [eventId, setEventId] = useState('')
@@ -96,7 +98,9 @@ export function StaffQueuePage({
       count: extensions.length,
     },
   ]
-  const events = [...new Map(requests.map((request) => [request.eventId, staffEventName(request)]))]
+  const events = [
+    ...new Map(requests.map((request) => [request.eventId, staffEventName(request, labEvents)])),
+  ]
   const source =
     view === 'all'
       ? requests
@@ -248,7 +252,7 @@ export function StaffQueuePage({
                 role="cell"
                 data-label="Мероприятие"
               >
-                {staffEventName(request)}
+                {staffEventName(request, labEvents)}
               </td>
               <td
                 role="cell"

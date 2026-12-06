@@ -1,11 +1,11 @@
 import { formatPeriod, type DateRange } from '../../equipment'
-import { eventMocks } from '../../events'
+import { eventMocks, type LabEvent } from '../../events'
 import { isBookingClosed, type InventoryItem } from '../../equipment/model/inventory'
+import { blocksBookingAfterReturn } from './staffReturn'
 import type { RequestHistoryEntry, StudentRequest } from './draft'
 
-export interface StaffRequest extends Omit<StudentRequest, 'status'> {
+export interface StaffRequest extends StudentRequest {
   requester: string
-  status: StudentRequest['status'] | 'dispute'
   task: 'exhibition' | 'defense' | 'test' | 'other'
   overdue?: boolean
   note?: string
@@ -32,9 +32,9 @@ export function toStaffRequest(request: StudentRequest, requester: string): Staf
   return { ...request, requester, task }
 }
 
-export function staffEventName(request: StaffRequest) {
+export function staffEventName(request: StaffRequest, events: LabEvent[] = eventMocks) {
   return (
-    eventMocks.find((event) => event.id === request.eventId)?.name ??
+    events.find((event) => event.id === request.eventId)?.name ??
     (
       { projection: 'Тест проекции', workshop: 'Воркшоп', review: 'Предзащита' } as Record<
         string,
@@ -80,6 +80,10 @@ export function isReserved(request: StaffRequest) {
   )
 }
 
+export function countsAsEventBooking(request: StaffRequest) {
+  return isReserved(request) || request.status === 'returned' || request.status === 'dispute'
+}
+
 export function getDecisionError(
   request: StaffRequest,
   requests: StaffRequest[],
@@ -113,6 +117,12 @@ export function getDecisionError(
 
   if (decision.type === 'reject_extension') {
     return undefined
+  }
+
+  if (
+    request.equipmentIds.some((id) => requests.some((entry) => blocksBookingAfterReturn(entry, id)))
+  ) {
+    return 'Часть комплекта недоступна, пока сотрудник проверяет возврат.'
   }
 
   const items = request.equipmentIds.map((id) => inventory.find((item) => item.id === id))

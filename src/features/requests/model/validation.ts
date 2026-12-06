@@ -1,5 +1,5 @@
 import { equipmentMocks, isRangeAvailable, type Equipment } from '../../equipment'
-import { eventMocks } from '../../events'
+import { eventMocks, type LabEvent } from '../../events'
 import type { RequestDraftData, RequestErrors } from './draft'
 
 export const defaultMaxBookingDays = 14
@@ -8,6 +8,7 @@ export function validateRequest(
   draft: RequestDraftData,
   maxBookingDays = defaultMaxBookingDays,
   equipment: Equipment[] = equipmentMocks,
+  events: LabEvent[] = eventMocks,
 ): RequestErrors {
   const errors: RequestErrors = {}
   const validDate = (date: string) =>
@@ -28,7 +29,7 @@ export function validateRequest(
       errors.end = `Сократите срок брони до ${maxBookingDays} дн. или меньше.`
     }
   }
-  if (!eventMocks.some((event) => event.id === draft.eventId)) {
+  if (!events.some((event) => event.id === draft.eventId)) {
     errors.eventId = 'Выберите мероприятие, для которого нужна техника.'
   }
   if (!draft.equipmentIds.length) {
