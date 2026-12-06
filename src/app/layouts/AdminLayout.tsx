@@ -3,24 +3,25 @@ import { Icon, type IconName } from '../../shared/ui/Icon'
 import { Modal } from '../../shared/ui/Modal'
 import { overviewRequests } from '../../features/lab-overview/overviewMocks'
 
-const sections: { label: string; icon: IconName; page?: 'overview' | 'catalog'; href?: string }[] =
-  [
-    { label: 'Обзор', icon: 'dashboard', page: 'overview', href: '#/admin' },
-    { label: 'Заявки', icon: 'clipboard' },
-    { label: 'Выдача и возврат', icon: 'return' },
-    { label: 'Каталог', icon: 'box', page: 'catalog', href: '#/admin/catalog' },
-    { label: 'Места хранения', icon: 'pin' },
-    { label: 'Мероприятия', icon: 'calendar' },
-    { label: 'Пользователи', icon: 'user' },
-    { label: 'Настройки', icon: 'sliders' },
-  ]
+export type AdminSection = 'overview' | 'catalog' | 'storage' | 'users'
+
+const sections: { label: string; icon: IconName; page?: AdminSection; href?: string }[] = [
+  { label: 'Обзор', icon: 'dashboard', page: 'overview', href: '#/admin' },
+  { label: 'Заявки', icon: 'clipboard' },
+  { label: 'Выдача и возврат', icon: 'return' },
+  { label: 'Каталог', icon: 'box', page: 'catalog', href: '#/admin/catalog' },
+  { label: 'Места хранения', icon: 'pin', page: 'storage', href: '#/admin/storage' },
+  { label: 'Мероприятия', icon: 'calendar' },
+  { label: 'Пользователи', icon: 'user', page: 'users', href: '#/admin/users' },
+  { label: 'Настройки', icon: 'sliders' },
+]
 
 export function AdminLayout({
   page,
   onLogout,
   children,
 }: {
-  page: 'overview' | 'catalog'
+  page: AdminSection
   onLogout: () => void
   children: ReactNode
 }) {

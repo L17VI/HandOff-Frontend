@@ -8,7 +8,7 @@ import {
   type OverviewRequest,
 } from '../../features/lab-overview/overviewMocks'
 import type { InventoryItem } from '../../features/equipment/model/inventory'
-import { EquipmentEditor, type SaveInventoryItem } from './EquipmentEditor'
+import { EquipmentEditor, type EquipmentEditorProps } from './EquipmentEditor'
 
 const metrics: { key: LabMetric; title: string; caption: string; icon: IconName }[] = [
   { key: 'pending', title: 'На рассмотрении', caption: 'Заявки ждут решения', icon: 'clipboard' },
@@ -41,13 +41,7 @@ function RequestSummary({
   )
 }
 
-export function LabOverviewPage({
-  inventory,
-  onSave,
-}: {
-  inventory: InventoryItem[]
-  onSave: SaveInventoryItem
-}) {
+export function LabOverviewPage({ inventory, locations, onSave }: EquipmentEditorProps) {
   return (
     <>
       <header className="admin-page-heading">
@@ -223,13 +217,14 @@ export function LabOverviewPage({
         <div>
           <EquipmentEditor
             inventory={inventory}
+            locations={locations}
             onSave={onSave}
           />
           <a
             className="admin-secondary"
-            href="#/admin/catalog"
+            href="#/admin/storage"
           >
-            <Icon name="box" /> Открыть каталог
+            <Icon name="pin" /> Места хранения
           </a>
         </div>
       </section>

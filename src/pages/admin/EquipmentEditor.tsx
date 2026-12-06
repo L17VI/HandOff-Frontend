@@ -2,83 +2,118 @@ import { useState, type FormEvent } from 'react'
 import { Icon } from '../../shared/ui/Icon'
 import { Modal } from '../../shared/ui/Modal'
 import {
-  getInventoryOptions,
+  bookingTasks,
+  equipmentConditions,
+  equipmentOwners,
+  getEditableInventoryStatuses,
+  getInventoryCategories,
   inventoryStatuses,
   type InventoryItem,
   type InventoryStatus,
 } from '../../features/equipment/model/inventory'
+import { formatStorage, type StorageLocation } from '../../features/storage/storage'
+import { BookingHistory } from './BookingHistory'
+import { AdminSelect } from './ui/AdminSelect'
+import { clearFieldError, readFormFields, reportFieldError } from './ui/adminForm'
 
-export type SaveInventoryItem = (item: InventoryItem, previousId?: string) => void
-
-interface EquipmentEditorProps {
-  item?: InventoryItem
+export interface EquipmentEditorProps {
   inventory: InventoryItem[]
-  onSave: SaveInventoryItem
+  locations: StorageLocation[]
+  onSave: (item: InventoryItem, previousId?: string) => void
 }
 
-const editableStatuses: InventoryStatus[] = ['available', 'closed', 'draft', 'archived']
-
-export function EquipmentEditor({ item, inventory, onSave }: EquipmentEditorProps) {
+export function EquipmentEditor(props: EquipmentEditorProps) {
   const [formKey, setFormKey] = useState(0)
-  const isOperationalStatus = item?.status === 'issued' || item?.status === 'inspection'
-  const statuses = isOperationalStatus ? [item.status] : editableStatuses
-  const label = item ? 'Изменить' : 'Добавить оборудование'
+
+  return (
+    <Modal
+      title="Добавить оборудование"
+      trigger={
+        <>
+          <Icon name="plus" />
+          Добавить оборудование
+        </>
+      }
+      triggerClassName="admin-primary"
+      onClose={() => setFormKey((key) => key + 1)}
+    >
+      <EquipmentForm
+        key={formKey}
+        {...props}
+      />
+    </Modal>
+  )
+}
+
+export function EquipmentForm({
+  item,
+  locations,
+  inventory,
+  onSave,
+}: EquipmentEditorProps & { item?: InventoryItem }) {
+  const [status, setStatus] = useState<InventoryStatus>(item?.status ?? 'draft')
+  const statuses = getEditableInventoryStatuses(item)
+  const categories = getInventoryCategories(inventory)
+  const compatibleItems = inventory.filter(
+    (entry) =>
+      entry.id !== item?.id && (entry.status !== 'archived' || entry.id === item?.compatibleItemId),
+  )
 
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = event.currentTarget
-    const values = new FormData(form)
-    const field = (name: string) => String(values.get(name) ?? '').trim()
+    const field = readFormFields(form)
     const id = item?.id ?? field('id')
-    const status = statuses.find((option) => option === field('status'))
+    if (!id || (!item && inventory.some((entry) => entry.id.toLowerCase() === id.toLowerCase()))) {
+      reportFieldError(
+        form,
+        'id',
+        id ? 'Этот инвентарный номер уже есть в каталоге.' : 'Введите инвентарный номер.',
+      )
+      return
+    }
 
     for (const [name, message] of [
-      ['id', 'Введите инвентарный номер.'],
       ['name', 'Введите название.'],
       ['category', 'Укажите категорию.'],
-      ['storage', 'Укажите место хранения.'],
     ]) {
-      const input = form.elements.namedItem(name)
-      if (input instanceof HTMLInputElement && !field(name)) {
-        input.setCustomValidity(message)
-        input.reportValidity()
+      if (!field(name)) {
+        reportFieldError(form, name, message)
         return
       }
     }
 
-    const idInput = form.elements.namedItem('id')
-    if (
-      !item &&
-      inventory.some((entry) => entry.id.toLowerCase() === id.toLowerCase()) &&
-      idInput instanceof HTMLInputElement
-    ) {
-      idInput.setCustomValidity('Этот инвентарный номер уже есть в каталоге.')
-      idInput.reportValidity()
-      return
-    }
+    const quantity = field('quantity') ? Number(field('quantity')) : null
+    const condition =
+      Object.keys(equipmentConditions).find(
+        (key): key is InventoryItem['condition'] => key === field('condition'),
+      ) ?? 'operational'
+    const owner =
+      Object.keys(equipmentOwners).find(
+        (key): key is InventoryItem['owner'] => key === field('owner'),
+      ) ?? 'lab'
+    const bookingTask =
+      Object.keys(bookingTasks).find(
+        (key): key is InventoryItem['bookingTask'] => key === field('bookingTask'),
+      ) ?? 'any'
 
-    const quantity = field('quantity')
-    const quantityInput = form.elements.namedItem('quantity')
-    if (!quantity && status === 'available' && quantityInput instanceof HTMLInputElement) {
-      quantityInput.setCustomValidity('Укажите количество для открытой позиции.')
-      quantityInput.reportValidity()
-      return
-    }
-
-    if (!status) {
-      return
-    }
-
+    const nextStatus = status === 'available' && condition !== 'operational' ? 'closed' : status
+    setStatus(nextStatus)
     onSave(
       {
+        ...item,
         id,
         name: field('name'),
         model: field('model'),
         category: field('category'),
-        storage: field('storage'),
-        quantity: quantity ? Number(quantity) : null,
-        status,
-        image: item?.image,
+        ports: field('ports'),
+        storageId: field('storageId'),
+        quantity,
+        condition,
+        owner,
+        bookingTask,
+        compatibleItemId: field('compatibleItemId'),
+        status: nextStatus,
       },
       item?.id,
     )
@@ -86,63 +121,31 @@ export function EquipmentEditor({ item, inventory, onSave }: EquipmentEditorProp
   }
 
   return (
-    <Modal
-      title={item ? `Оборудование № ${item.id}` : label}
-      trigger={
-        item ? (
-          label
-        ) : (
-          <>
-            <Icon name="plus" />
-            {label}
-          </>
-        )
-      }
-      triggerClassName={item ? 'admin-row-action' : 'admin-primary'}
-      triggerLabel={item ? `Изменить оборудование № ${item.id}` : undefined}
-      onClose={() => setFormKey((key) => key + 1)}
+    <form
+      className={item ? 'admin-equipment-form' : 'admin-editor'}
+      method="post"
+      onSubmit={save}
+      onInput={(event) => clearFieldError(event.target)}
     >
-      <form
-        className="admin-editor"
-        key={formKey}
-        onSubmit={save}
-        onInput={(event) => {
-          if (event.target instanceof HTMLInputElement) {
-            event.target.setCustomValidity('')
-          }
-        }}
-        onChange={(event) => {
-          const quantity = event.currentTarget.elements.namedItem('quantity')
-          if (event.target instanceof HTMLSelectElement && quantity instanceof HTMLInputElement) {
-            quantity.setCustomValidity('')
-          }
-        }}
-      >
-        <label>
-          Инвентарный номер
-          <input
-            name="id"
-            required
-            readOnly={Boolean(item)}
-            maxLength={24}
-            defaultValue={item?.id}
-          />
-        </label>
-        <label>
+      <div className={item ? 'admin-panel admin-card-fields' : 'admin-create-fields'}>
+        {item && <h2>Данные карточки</h2>}
+        {!item && (
+          <label>
+            Инвентарный номер
+            <input
+              name="id"
+              required
+              maxLength={24}
+            />
+          </label>
+        )}
+        <label className="admin-field-wide">
           Название
           <input
             name="name"
             required
             maxLength={120}
             defaultValue={item?.name}
-          />
-        </label>
-        <label>
-          Модель
-          <input
-            name="model"
-            maxLength={80}
-            defaultValue={item?.model}
           />
         </label>
         <label>
@@ -156,16 +159,6 @@ export function EquipmentEditor({ item, inventory, onSave }: EquipmentEditorProp
           />
         </label>
         <label>
-          Место хранения
-          <input
-            name="storage"
-            required
-            list="inventory-locations"
-            maxLength={120}
-            defaultValue={item?.storage}
-          />
-        </label>
-        <label>
           Количество
           <input
             name="quantity"
@@ -173,55 +166,193 @@ export function EquipmentEditor({ item, inventory, onSave }: EquipmentEditorProp
             min="1"
             max="9999"
             step="1"
+            required={status === 'available'}
             defaultValue={item?.quantity ?? ''}
           />
         </label>
         <label>
-          Статус
-          <select
-            name="status"
-            defaultValue={item?.status ?? 'draft'}
+          Модель
+          <input
+            name="model"
+            maxLength={80}
+            defaultValue={item?.model}
+          />
+        </label>
+        <label>
+          Разъёмы
+          <input
+            name="ports"
+            maxLength={160}
+            defaultValue={item?.ports}
+          />
+        </label>
+        <label className="admin-field-wide">
+          Место хранения
+          <AdminSelect
+            name="storageId"
+            required
+            defaultValue={item?.storageId ?? ''}
           >
-            {statuses.map((status) => (
+            <option
+              value=""
+              disabled
+            >
+              Выберите место
+            </option>
+            {locations.map((location) => (
               <option
-                key={status}
-                value={status}
+                key={location.id}
+                value={location.id}
               >
-                {inventoryStatuses[status]}
+                {formatStorage(location)}
               </option>
             ))}
-          </select>
+          </AdminSelect>
         </label>
-        <button
-          type="submit"
-          className="admin-primary"
-        >
-          {item ? 'Сохранить изменения' : 'Добавить в каталог'}
-        </button>
-      </form>
-    </Modal>
-  )
-}
+        <label>
+          Состояние
+          <AdminSelect
+            name="condition"
+            defaultValue={item?.condition ?? 'operational'}
+          >
+            {Object.entries(equipmentConditions).map(([value, label]) => (
+              <option
+                key={value}
+                value={value}
+              >
+                {label}
+              </option>
+            ))}
+          </AdminSelect>
+        </label>
+        <label>
+          Владелец
+          <AdminSelect
+            name="owner"
+            defaultValue={item?.owner ?? 'lab'}
+          >
+            {Object.entries(equipmentOwners).map(([value, label]) => (
+              <option
+                key={value}
+                value={value}
+              >
+                {label}
+              </option>
+            ))}
+          </AdminSelect>
+        </label>
+        <label className="admin-field-wide">
+          Статус в каталоге
+          <AdminSelect
+            name="status"
+            value={status}
+            onChange={(event) => {
+              const selected = statuses.find((value) => value === event.target.value)
+              if (selected) {
+                setStatus(selected)
+              }
+            }}
+          >
+            {statuses.map((value) => (
+              <option
+                key={value}
+                value={value}
+              >
+                {inventoryStatuses[value]}
+              </option>
+            ))}
+          </AdminSelect>
+        </label>
+        <datalist id="inventory-categories">
+          {categories.map((category) => (
+            <option
+              key={category}
+              value={category}
+            />
+          ))}
+        </datalist>
+        <div className="admin-form-actions">
+          <button
+            type="submit"
+            className="admin-primary"
+          >
+            {item && <Icon name="check" />}
+            {item ? 'Сохранить' : 'Добавить в каталог'}
+          </button>
+          {item && (
+            <a
+              className="admin-secondary"
+              href="#/admin/catalog"
+            >
+              Отмена
+            </a>
+          )}
+        </div>
+      </div>
 
-export function InventorySuggestions({ inventory }: { inventory: InventoryItem[] }) {
-  return (
-    <>
-      <datalist id="inventory-categories">
-        {getInventoryOptions(inventory, 'category').map((category) => (
-          <option
-            key={category}
-            value={category}
-          />
-        ))}
-      </datalist>
-      <datalist id="inventory-locations">
-        {getInventoryOptions(inventory, 'storage').map((storage) => (
-          <option
-            key={storage}
-            value={storage}
-          />
-        ))}
-      </datalist>
-    </>
+      {item && (
+        <div className="admin-booking-aside">
+          <section
+            className="admin-panel admin-booking-panel"
+            aria-labelledby="equipment-booking"
+          >
+            <h2 id="equipment-booking">Бронирование</h2>
+            <label>
+              Ограничение по задаче
+              <AdminSelect
+                name="bookingTask"
+                defaultValue={item.bookingTask}
+              >
+                {Object.entries(bookingTasks).map(([value, label]) => (
+                  <option
+                    key={value}
+                    value={value}
+                  >
+                    {label}
+                  </option>
+                ))}
+              </AdminSelect>
+            </label>
+            <label>
+              Совместимое оборудование
+              <AdminSelect
+                name="compatibleItemId"
+                defaultValue={item.compatibleItemId}
+              >
+                <option value="">Не выбрано</option>
+                {compatibleItems.map((entry) => (
+                  <option
+                    key={entry.id}
+                    value={entry.id}
+                  >
+                    {entry.name}, инв. № {entry.id}
+                  </option>
+                ))}
+              </AdminSelect>
+            </label>
+            {(status === 'available' || status === 'closed') && (
+              <button
+                type="button"
+                className="admin-secondary"
+                onClick={() => setStatus(status === 'available' ? 'closed' : 'available')}
+              >
+                {status === 'available' ? 'Закрыть для брони' : 'Открыть для брони'}
+              </button>
+            )}
+            {status !== item.status && (
+              <p className="admin-footnote">Статус изменится после сохранения.</p>
+            )}
+            <BookingHistory equipmentId={item.id} />
+          </section>
+          {item.image && (
+            <img
+              className="admin-equipment-preview"
+              src={item.image}
+              alt={item.name}
+            />
+          )}
+        </div>
+      )}
+    </form>
   )
 }

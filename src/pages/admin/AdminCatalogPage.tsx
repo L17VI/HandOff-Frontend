@@ -2,13 +2,16 @@ import { useState } from 'react'
 import { Icon } from '../../shared/ui/Icon'
 import {
   filterInventory,
-  getInventoryOptions,
+  getInventoryCategories,
   inventoryStatuses,
   type InventoryFilters,
-  type InventoryItem,
   type InventoryGroup,
 } from '../../features/equipment/model/inventory'
-import { EquipmentEditor, type SaveInventoryItem } from './EquipmentEditor'
+import { formatStorage } from '../../features/storage/storage'
+import { EquipmentEditor, type EquipmentEditorProps } from './EquipmentEditor'
+import { AdminHeading } from './ui/AdminHeading'
+import { AdminTable } from './ui/AdminTable'
+import { AdminSelect } from './ui/AdminSelect'
 
 const groups: { value: InventoryGroup; label: string }[] = [
   { value: 'current', label: 'Все позиции' },
@@ -20,37 +23,34 @@ const emptyFilters: InventoryFilters = {
   group: 'current',
   query: '',
   category: '',
-  storage: '',
+  storageId: '',
   status: '',
 }
 
-interface CatalogProps {
-  inventory: InventoryItem[]
-  onSave: SaveInventoryItem
-}
-
-export function AdminCatalogPage({ inventory, onSave }: CatalogProps) {
+export function AdminCatalogPage({ inventory, locations, onSave }: EquipmentEditorProps) {
   const [filters, setFilters] = useState(emptyFilters)
   const items = filterInventory(inventory, filters)
   const needsCount = items.filter((item) => item.quantity === null && item.status === 'draft')
-  const hasFilters = Boolean(filters.query || filters.category || filters.storage || filters.status)
+  const hasFilters = Boolean(
+    filters.query || filters.category || filters.storageId || filters.status,
+  )
 
-  function setFilter(field: 'query' | 'category' | 'storage' | 'status', value: string) {
+  function setFilter(field: 'query' | 'category' | 'storageId' | 'status', value: string) {
     setFilters((current) => ({ ...current, [field]: value }))
   }
 
   return (
     <>
-      <header className="admin-page-heading">
-        <div>
-          <h1>Каталог</h1>
-          <p>Оборудование, места хранения и доступность для брони.</p>
-        </div>
+      <AdminHeading
+        title="Каталог"
+        description="Оборудование, места хранения и доступность для брони."
+      >
         <EquipmentEditor
           inventory={inventory}
+          locations={locations}
           onSave={onSave}
         />
-      </header>
+      </AdminHeading>
 
       <fieldset className="admin-catalog-groups">
         <legend className="sr-only">Раздел каталога</legend>
@@ -83,38 +83,41 @@ export function AdminCatalogPage({ inventory, onSave }: CatalogProps) {
             onChange={(event) => setFilter('query', event.target.value)}
           />
         </label>
-        <label className="admin-select">
+        <label>
           <span className="sr-only">Категория</span>
-          <select
+          <AdminSelect
             name="category"
             value={filters.category}
             onChange={(event) => setFilter('category', event.target.value)}
           >
             <option value="">Все категории</option>
-            {getInventoryOptions(inventory, 'category').map((category) => (
+            {getInventoryCategories(inventory).map((category) => (
               <option key={category}>{category}</option>
             ))}
-          </select>
-          <Icon name="chevron" />
+          </AdminSelect>
         </label>
-        <label className="admin-select">
+        <label>
           <span className="sr-only">Место хранения</span>
-          <select
+          <AdminSelect
             name="storage"
-            value={filters.storage}
-            onChange={(event) => setFilter('storage', event.target.value)}
+            value={filters.storageId}
+            onChange={(event) => setFilter('storageId', event.target.value)}
           >
             <option value="">Все места</option>
-            {getInventoryOptions(inventory, 'storage').map((storage) => (
-              <option key={storage}>{storage}</option>
+            {locations.map((location) => (
+              <option
+                key={location.id}
+                value={location.id}
+              >
+                {formatStorage(location)}
+              </option>
             ))}
-          </select>
-          <Icon name="chevron" />
+          </AdminSelect>
         </label>
         {filters.group === 'current' && (
-          <label className="admin-select">
+          <label>
             <span className="sr-only">Статус</span>
-            <select
+            <AdminSelect
               name="status"
               value={filters.status}
               onChange={(event) => setFilter('status', event.target.value)}
@@ -130,8 +133,7 @@ export function AdminCatalogPage({ inventory, onSave }: CatalogProps) {
                     {label}
                   </option>
                 ))}
-            </select>
-            <Icon name="chevron" />
+            </AdminSelect>
           </label>
         )}
       </search>
@@ -143,90 +145,85 @@ export function AdminCatalogPage({ inventory, onSave }: CatalogProps) {
         Найдено позиций: {items.length}
       </p>
       {items.length > 0 ? (
-        <div className="admin-table-frame">
-          <table
-            role="table"
-            className="admin-table"
-            aria-label="Каталог оборудования"
-          >
-            <thead role="rowgroup">
-              <tr role="row">
-                <th scope="col">Оборудование</th>
-                <th scope="col">Категория</th>
-                <th scope="col">Место хранения</th>
-                <th scope="col">Количество</th>
-                <th scope="col">Статус</th>
-                <th scope="col">
-                  <span className="sr-only">Действия</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody role="rowgroup">
-              {items.map((item) => (
-                <tr
-                  role="row"
-                  key={item.id}
+        <AdminTable
+          label="Каталог оборудования"
+          headings={['Оборудование', 'Категория', 'Место хранения', 'Количество', 'Статус']}
+        >
+          {items.map((item) => {
+            const location = locations.find((entry) => entry.id === item.storageId)
+            const cardHref = `#/admin/catalog/${encodeURIComponent(item.id)}`
+
+            return (
+              <tr
+                role="row"
+                key={item.id}
+              >
+                <th
+                  scope="row"
+                  role="rowheader"
                 >
-                  <th
-                    scope="row"
-                    role="rowheader"
-                  >
-                    <div className="admin-equipment">
-                      {item.image && (
-                        <img
-                          src={item.image}
-                          alt=""
-                          width="48"
-                          height="36"
-                        />
-                      )}
-                      <div>
+                  <div className="admin-equipment">
+                    {item.image && (
+                      <img
+                        src={item.image}
+                        alt=""
+                        width="48"
+                        height="36"
+                      />
+                    )}
+                    <div>
+                      <a
+                        className="admin-item-link"
+                        href={cardHref}
+                      >
                         <strong>{item.name}</strong>
-                        <small>Инв. № {item.id}</small>
-                      </div>
+                      </a>
+                      <small>Инв. № {item.id}</small>
                     </div>
-                  </th>
-                  <td
-                    role="cell"
-                    data-label="Категория"
+                  </div>
+                </th>
+                <td
+                  role="cell"
+                  data-label="Категория"
+                >
+                  {item.category}
+                </td>
+                <td
+                  role="cell"
+                  data-label="Место хранения"
+                >
+                  {location ? formatStorage(location) : 'Не указано'}
+                </td>
+                <td
+                  role="cell"
+                  data-label="Количество"
+                >
+                  {item.quantity === null ? 'Уточнить' : `${item.quantity} шт.`}
+                </td>
+                <td
+                  role="cell"
+                  data-label="Статус"
+                >
+                  <span
+                    className="admin-badge"
+                    data-status={item.status}
                   >
-                    {item.category}
-                  </td>
-                  <td
-                    role="cell"
-                    data-label="Место хранения"
+                    {inventoryStatuses[item.status]}
+                  </span>
+                </td>
+                <td role="cell">
+                  <a
+                    className="admin-row-action admin-card-link"
+                    href={cardHref}
+                    aria-label={`Изменить оборудование № ${item.id}`}
                   >
-                    {item.storage}
-                  </td>
-                  <td
-                    role="cell"
-                    data-label="Количество"
-                  >
-                    {item.quantity === null ? 'Уточнить' : `${item.quantity} шт.`}
-                  </td>
-                  <td
-                    role="cell"
-                    data-label="Статус"
-                  >
-                    <span
-                      className="admin-badge"
-                      data-status={item.status}
-                    >
-                      {inventoryStatuses[item.status]}
-                    </span>
-                  </td>
-                  <td role="cell">
-                    <EquipmentEditor
-                      item={item}
-                      inventory={inventory}
-                      onSave={onSave}
-                    />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                    Изменить
+                  </a>
+                </td>
+              </tr>
+            )
+          })}
+        </AdminTable>
       ) : (
         <div className="admin-empty">
           <p>

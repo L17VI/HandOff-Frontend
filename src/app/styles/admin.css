@@ -470,3 +470,142 @@
     content: attr(data-label) / '';
   }
 }
+
+.admin-item-link:hover,
+.admin-back-link:hover {
+  @apply underline underline-offset-4;
+}
+
+.admin-card-link,
+.admin-back-link {
+  @apply inline-flex min-h-11 items-center gap-2;
+}
+
+.admin-back-link {
+  @apply mb-2 font-semibold text-muted;
+}
+
+.admin-back-link .icon {
+  @apply size-4.5 rotate-180;
+}
+
+.admin-equipment-form {
+  @apply grid grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)] items-stretch gap-5;
+}
+
+.admin-panel {
+  @apply min-w-0 rounded-[--spacing(6)] border border-line p-5;
+}
+
+.admin-panel h2 {
+  @apply text-title leading-tight font-bold tracking-tight;
+}
+
+.admin-card-fields,
+.admin-create-fields {
+  @apply grid grid-cols-2 content-start gap-4;
+}
+
+.admin-create-fields {
+  @apply col-span-full;
+}
+
+.admin-card-fields h2,
+.admin-field-wide,
+.admin-form-actions {
+  @apply col-span-full;
+}
+
+.admin-card-fields h2 {
+  @apply mb-2;
+}
+
+.admin-equipment-form label {
+  @apply grid min-w-0 gap-1.5 text-body-sm font-semibold;
+}
+
+.admin-equipment-form input,
+.admin-equipment-form select {
+  @apply min-h-11 w-full min-w-0 rounded-full bg-white px-3 font-normal;
+}
+
+.admin-equipment-form input {
+  @apply border border-line;
+}
+
+.admin-equipment-form select,
+.admin-editor .admin-select select {
+  @apply pe-9;
+  appearance: none;
+}
+
+.admin-editor .admin-select select {
+  @apply rounded-full border-0;
+}
+
+.admin-editor .admin-select {
+  @apply border-neutral-400;
+}
+
+.admin-equipment-form :is(input, select):user-invalid {
+  @apply border-red-800;
+}
+
+.admin-form-actions {
+  @apply flex flex-wrap items-center gap-2 pt-2;
+}
+
+.admin-booking-aside,
+.admin-booking-panel {
+  @apply grid content-start items-start gap-4;
+}
+
+.admin-booking-panel > button {
+  @apply justify-self-start;
+}
+
+.admin-booking-panel .admin-footnote {
+  @apply mt-0;
+}
+
+.admin-equipment-preview {
+  @apply aspect-video w-full rounded-[--spacing(6)] border border-line bg-neutral-100 object-contain p-6;
+}
+
+.admin-info {
+  @apply mb-6 flex items-start gap-3 rounded-xl bg-[#e3ecee] p-4 text-[#2c555d];
+}
+
+.admin-info p {
+  @apply mt-1 text-body-sm;
+}
+
+.admin-user-filters {
+  @apply mb-6 grid max-w-220 grid-cols-[minmax(0,3fr)_minmax(10rem,1fr)] gap-3;
+}
+
+.admin-badge[data-status='trustedStudent'] {
+  @apply bg-[#e3ecee] text-[#2c555d];
+}
+
+.admin-badge[data-status='curator'] {
+  background: var(--admin-soft-pink);
+}
+
+@media (width <= 69rem) {
+  .admin-equipment-form {
+    @apply grid-cols-1;
+  }
+}
+
+@media (width <= 32rem) {
+  .admin-card-fields,
+  .admin-create-fields,
+  .admin-user-filters {
+    @apply grid-cols-1;
+  }
+
+  .admin-nav > * {
+    @apply min-h-10 gap-1.5 px-2.5;
+  }
+}
