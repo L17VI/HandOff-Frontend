@@ -1,5 +1,6 @@
 import { useId, useState, type FormEvent } from 'react'
 import {
+  accountRoleHelp,
   accountRoleLabels,
   assignableRoles,
   isAccountEmailTaken,
@@ -8,13 +9,6 @@ import {
 import { Icon } from '../../shared/ui/Icon'
 import { AdminSelect } from './ui/AdminSelect'
 import { clearFieldError, readFormFields, reportFieldError } from './ui/adminForm'
-
-const roleHelp = {
-  student: 'Студент может брать оборудование и отмечать его возврат.',
-  trustedStudent:
-    'Заявки доверенного пользователя одобряются автоматически, если техника свободна.',
-  curator: 'Куратор рассматривает заявки и ведёт мероприятия.',
-}
 
 interface AccountFormProps {
   account?: Account
@@ -135,7 +129,7 @@ export function AccountForm({ account, accounts, onSave }: AccountFormProps) {
           id={roleHelpId}
           aria-live="polite"
         >
-          {roleHelp[role]}
+          {accountRoleHelp[role]}
         </p>
       )}
 

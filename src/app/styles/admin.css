@@ -675,3 +675,54 @@
 .admin-primary:disabled {
   @apply cursor-wait opacity-70;
 }
+
+.admin-page-form textarea {
+  @apply min-h-24 w-full min-w-0 resize-y rounded-xl border border-line bg-white px-3 py-2 font-normal;
+}
+
+.admin-page-form textarea:user-invalid {
+  @apply border-red-800;
+}
+
+.admin-page-form .admin-info {
+  @apply mb-0;
+}
+
+.admin-info-warning {
+  @apply bg-[#faecd1] text-[#714e17];
+}
+
+.admin-info-warning ul {
+  @apply mt-2 list-disc ps-4 text-body-sm;
+}
+
+.admin-close-booking {
+  @apply bg-[#f7e3df] text-[#893930];
+}
+
+.admin-close-booking:hover {
+  @apply bg-[#f2d5ce];
+}
+
+.admin-closure-reason {
+  @apply rounded-xl bg-neutral-100 p-3 text-body-sm text-muted;
+  overflow-wrap: anywhere;
+}
+
+.admin-closure-reason p {
+  @apply mt-1 whitespace-pre-wrap;
+}
+
+.admin-management-grid {
+  @apply grid grid-cols-2 gap-5;
+}
+
+.admin-storage-fields {
+  @apply grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-3;
+}
+
+@media (width <= 70rem) {
+  .admin-management-grid {
+    @apply grid-cols-1;
+  }
+}

@@ -3,7 +3,6 @@ import { Modal } from '../../shared/ui/Modal'
 import {
   attentionLabels,
   getOverviewEntries,
-  overviewRequests,
   type LabMetric,
   type OverviewRequest,
 } from '../../features/lab-overview/overviewMocks'
@@ -37,11 +36,19 @@ function RequestSummary({
         {request.requester} · {request.due}
       </span>
       {request.note && <span>{request.note}</span>}
+      {request.ownerApproval && (
+        <span>
+          {request.ownerApproval === 'confirmed' ? 'Владелец согласовал' : 'Согласование отложено'}
+        </span>
+      )}
     </>
   )
 }
 
-export function LabOverviewPage({ inventory }: Pick<EquipmentEditorProps, 'inventory'>) {
+export function LabOverviewPage({
+  inventory,
+  requests,
+}: Pick<EquipmentEditorProps, 'inventory'> & { requests: OverviewRequest[] }) {
   return (
     <>
       <header className="admin-page-heading">
@@ -56,7 +63,7 @@ export function LabOverviewPage({ inventory }: Pick<EquipmentEditorProps, 'inven
         aria-label="Состояние лаборатории"
       >
         {metrics.map(({ key, title, caption, icon }) => {
-          const entries = getOverviewEntries(key)
+          const entries = getOverviewEntries(key, requests)
           return (
             <Modal
               key={key}
@@ -116,14 +123,12 @@ export function LabOverviewPage({ inventory }: Pick<EquipmentEditorProps, 'inven
               </tr>
             </thead>
             <tbody role="rowgroup">
-              {overviewRequests.map((request) => {
+              {requests.map((request) => {
                 if (!request.attention) {
                   return null
                 }
                 const item = inventory.find((entry) => entry.id === request.equipmentId)
-                const related = overviewRequests.find(
-                  (entry) => entry.id === request.relatedRequestId,
-                )
+                const related = requests.find((entry) => entry.id === request.relatedRequestId)
                 return (
                   <tr
                     role="row"

@@ -2,7 +2,10 @@ import { useEffect, useState } from 'react'
 import { StudentLayout } from './app/layouts/StudentLayout'
 import { CatalogPage } from './pages/student/catalog/CatalogPage'
 import { EquipmentPage } from './pages/student/equipment/EquipmentPage'
-import { equipmentMocks } from './features/equipment'
+import type { Equipment } from './features/equipment'
+import { inventoryMocks } from './features/equipment/mocks/inventory'
+import { getStudentEquipment } from './features/equipment/model/studentInventory'
+import { storageMocks } from './features/storage/storageMocks'
 import { defaultMaxBookingDays, useRequests } from './features/requests'
 import { NewRequestPage } from './pages/student/requests/NewRequestPage'
 import { RequestsPage } from './pages/student/requests/RequestsPage'
@@ -27,6 +30,8 @@ import './app/styles/account.css'
 function App() {
   const { role, signIn, signOut } = useDemoSession()
   const [maxBookingDays, setMaxBookingDays] = useState(defaultMaxBookingDays)
+  const [inventory, setInventory] = useState(inventoryMocks)
+  const [locations, setLocations] = useState(storageMocks)
 
   if (role === 'admin') {
     return (
@@ -34,6 +39,10 @@ function App() {
         onLogout={signOut}
         maxBookingDays={maxBookingDays}
         onSaveBookingDays={setMaxBookingDays}
+        inventory={inventory}
+        setInventory={setInventory}
+        locations={locations}
+        setLocations={setLocations}
       />
     )
   }
@@ -42,6 +51,7 @@ function App() {
     <StudentApp
       onLogout={signOut}
       maxBookingDays={maxBookingDays}
+      equipment={getStudentEquipment(inventory, locations)}
     />
   ) : (
     <LoginPage onSignIn={signIn} />
@@ -51,13 +61,15 @@ function App() {
 function StudentApp({
   onLogout,
   maxBookingDays,
+  equipment,
 }: {
   onLogout: () => void
   maxBookingDays: number
+  equipment: Equipment[]
 }) {
   const [route, setRoute] = useState(() => window.location.hash)
   const { draft, setDraft, requests, addEquipment, removeEquipment, submitRequest, actOnRequest } =
-    useRequests(maxBookingDays)
+    useRequests(maxBookingDays, equipment)
   const { notifications, markRead, markAllRead } = useNotifications(requests)
   const notificationItems = getNotificationItems(notifications, requests)
   const routePath = route.split('?')[0]
@@ -77,7 +89,7 @@ function StudentApp({
   const equipmentId = routePath.startsWith('#/equipment/')
     ? routePath.slice('#/equipment/'.length)
     : null
-  const item = equipmentMocks.find((equipment) => equipment.id === equipmentId)
+  const item = equipment.find((equipment) => equipment.id === equipmentId)
 
   function getPageTitle() {
     if (item) {
@@ -151,6 +163,7 @@ function StudentApp({
 
   let page = (
     <CatalogPage
+      equipment={equipment}
       key={catalogEvent?.id ?? 'catalog'}
       event={catalogEvent}
     />
@@ -199,6 +212,7 @@ function StudentApp({
   } else if (requestId) {
     page = (
       <RequestDetailPage
+        equipment={equipment}
         key={requestId}
         request={requests.find((request) => request.id === requestId)}
         onAction={actOnRequest}
@@ -207,6 +221,7 @@ function StudentApp({
   } else if (returnRequestId) {
     page = (
       <ReturnEquipmentPage
+        equipment={equipment}
         key={returnRequestId}
         request={requests.find((request) => request.id === returnRequestId)}
         onAction={actOnRequest}
@@ -215,6 +230,7 @@ function StudentApp({
   } else if (equipmentId) {
     page = item ? (
       <EquipmentPage
+        equipment={equipment}
         key={item.id}
         item={item}
         draftIds={draft.equipmentIds}

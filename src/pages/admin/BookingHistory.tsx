@@ -1,8 +1,14 @@
-import { overviewRequests } from '../../features/lab-overview/overviewMocks'
+import type { OverviewRequest } from '../../features/lab-overview/overviewMocks'
 import { Modal } from '../../shared/ui/Modal'
 
-export function BookingHistory({ equipmentId }: { equipmentId: string }) {
-  const entries = overviewRequests.filter((request) => request.equipmentId === equipmentId)
+export function BookingHistory({
+  equipmentId,
+  requests,
+}: {
+  equipmentId: string
+  requests: OverviewRequest[]
+}) {
+  const entries = requests.filter((request) => request.equipmentId === equipmentId)
   const labels = { pending: 'На рассмотрении', issued: 'Выдана', dispute: 'Спор по возврату' }
 
   return (
@@ -22,6 +28,13 @@ export function BookingHistory({ equipmentId }: { equipmentId: string }) {
                 {request.requester}, {request.due}
               </span>
               <span>{labels[request.status]}</span>
+              {request.ownerApproval && (
+                <span>
+                  {request.ownerApproval === 'confirmed'
+                    ? 'Владелец согласовал'
+                    : 'Согласование отложено'}
+                </span>
+              )}
             </li>
           ))}
         </ul>

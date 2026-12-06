@@ -2,6 +2,9 @@ import { useState, type FormEvent } from 'react'
 import { Icon } from '../../shared/ui/Icon'
 import {
   bookingTasks,
+  canCloseBooking,
+  canReopenBooking,
+  isBookingClosed,
   equipmentConditions,
   equipmentOwners,
   getEditableInventoryStatuses,
@@ -12,6 +15,7 @@ import {
 import { categories as equipmentCategories } from '../../features/equipment'
 import { EquipmentPhoto, type EquipmentPhotoState } from './EquipmentPhoto'
 import { formatStorage, type StorageLocation } from '../../features/storage/storage'
+import type { OverviewRequest } from '../../features/lab-overview/overviewMocks'
 import { BookingHistory } from './BookingHistory'
 import { AdminSelect } from './ui/AdminSelect'
 import { clearFieldError, readFormFields, reportFieldError } from './ui/adminForm'
@@ -27,7 +31,13 @@ export function EquipmentForm({
   locations,
   inventory,
   onSave,
-}: EquipmentEditorProps & { item?: InventoryItem }) {
+  requests = [],
+  onReopenBooking,
+}: EquipmentEditorProps & {
+  item?: InventoryItem
+  requests?: OverviewRequest[]
+  onReopenBooking?: (item: InventoryItem) => void
+}) {
   const [status, setStatus] = useState<InventoryStatus>(item?.status ?? 'available')
   const [photo, setPhoto] = useState<EquipmentPhotoState>({ status: 'empty' })
   const statuses = getEditableInventoryStatuses(item)
@@ -342,19 +352,36 @@ export function EquipmentForm({
                 ))}
               </AdminSelect>
             </label>
-            {(status === 'available' || status === 'closed') && (
+            {item.bookingClosureReason && (
+              <div className="admin-closure-reason">
+                <strong>Причина закрытия</strong>
+                <p>{item.bookingClosureReason}</p>
+              </div>
+            )}
+            {canCloseBooking(item) && (
+              <a
+                className="admin-secondary"
+                href={`#/admin/catalog/${encodeURIComponent(item.id)}/close-booking`}
+              >
+                Закрыть для брони
+              </a>
+            )}
+            {canReopenBooking(item) && (
               <button
                 type="button"
                 className="admin-secondary"
-                onClick={() => setStatus(status === 'available' ? 'closed' : 'available')}
+                onClick={() => onReopenBooking?.(item)}
               >
-                {status === 'available' ? 'Закрыть для брони' : 'Открыть для брони'}
+                Открыть для брони
               </button>
             )}
-            {status !== item.status && (
-              <p className="admin-footnote">Статус изменится после сохранения.</p>
+            {isBookingClosed(item) && item.condition !== 'operational' && (
+              <p className="admin-form-help">Сохраните рабочее состояние, чтобы открыть бронь.</p>
             )}
-            <BookingHistory equipmentId={item.id} />
+            <BookingHistory
+              equipmentId={item.id}
+              requests={requests}
+            />
           </section>
           {item.image && (
             <img

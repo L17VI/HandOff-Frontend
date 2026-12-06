@@ -1,4 +1,9 @@
-import { inventoryStatuses, type InventoryItem } from '../../features/equipment/model/inventory'
+import {
+  getInventoryStatus,
+  inventoryStatuses,
+  type InventoryItem,
+} from '../../features/equipment/model/inventory'
+import type { OverviewRequest } from '../../features/lab-overview/overviewMocks'
 import { AdminBackLink } from './ui/AdminBackLink'
 import { AdminHeading } from './ui/AdminHeading'
 import { EquipmentForm, type EquipmentEditorProps } from './EquipmentEditor'
@@ -6,14 +11,20 @@ import { EquipmentForm, type EquipmentEditorProps } from './EquipmentEditor'
 export function AdminEquipmentPage({
   item,
   ...editor
-}: EquipmentEditorProps & { item?: InventoryItem }) {
+}: EquipmentEditorProps & {
+  item?: InventoryItem
+  requests: OverviewRequest[]
+  onReopenBooking: (item: InventoryItem) => void
+}) {
+  const status = item && getInventoryStatus(item)
+
   return (
     <>
       <AdminBackLink
         href="#/admin/catalog"
         label="В каталог"
       />
-      {item ? (
+      {item && status ? (
         <>
           <AdminHeading
             title={item.name}
@@ -21,13 +32,13 @@ export function AdminEquipmentPage({
           >
             <span
               className="admin-badge"
-              data-status={item.status}
+              data-status={status}
             >
-              {item.status === 'available' ? 'Открыто для брони' : inventoryStatuses[item.status]}
+              {status === 'available' ? 'Открыто для брони' : inventoryStatuses[status]}
             </span>
           </AdminHeading>
           <EquipmentForm
-            key={item.id}
+            key={`${item.id}-${item.status}-${item.bookingClosureReason ?? ''}`}
             item={item}
             {...editor}
           />

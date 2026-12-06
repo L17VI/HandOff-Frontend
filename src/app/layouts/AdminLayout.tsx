@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react'
 import { Icon, type IconName } from '../../shared/ui/Icon'
 import { Modal } from '../../shared/ui/Modal'
-import { overviewRequests } from '../../features/lab-overview/overviewMocks'
+import type { OverviewRequest } from '../../features/lab-overview/overviewMocks'
 
-export type AdminSection = 'overview' | 'catalog' | 'storage' | 'users' | 'settings'
+export type AdminSection = 'overview' | 'catalog' | 'storage' | 'users' | 'settings' | 'management'
 
 const sections: { label: string; icon: IconName; page?: AdminSection; href?: string }[] = [
   { label: 'Обзор', icon: 'dashboard', page: 'overview', href: '#/admin' },
@@ -13,19 +13,22 @@ const sections: { label: string; icon: IconName; page?: AdminSection; href?: str
   { label: 'Места хранения', icon: 'pin', page: 'storage', href: '#/admin/storage' },
   { label: 'Мероприятия', icon: 'calendar' },
   { label: 'Пользователи', icon: 'user', page: 'users', href: '#/admin/users' },
+  { label: 'Доступ и хранение', icon: 'shield', page: 'management', href: '#/admin/management' },
   { label: 'Настройки', icon: 'sliders', page: 'settings', href: '#/admin/settings' },
 ]
 
 export function AdminLayout({
   page,
   onLogout,
+  requests,
   children,
 }: {
   page: AdminSection
   onLogout: () => void
+  requests: OverviewRequest[]
   children: ReactNode
 }) {
-  const newRequests = overviewRequests.filter((request) => request.status === 'pending')
+  const newRequests = requests.filter((request) => request.status === 'pending')
 
   return (
     <div className="admin-shell">

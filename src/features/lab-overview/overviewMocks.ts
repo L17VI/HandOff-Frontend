@@ -9,6 +9,7 @@ export interface OverviewRequest {
   due: string
   status: 'pending' | 'issued' | 'dispute'
   attention?: Attention
+  ownerApproval?: 'confirmed' | 'deferred'
   note?: string
 }
 
@@ -50,7 +51,7 @@ export const overviewRequests: OverviewRequest[] = [
   },
   {
     id: '047',
-    equipmentId: '035',
+    equipmentId: '034',
     requester: 'Мария Иванова',
     due: '24 ноября',
     status: 'pending',
@@ -66,8 +67,11 @@ export const attentionLabels: Record<Attention, string> = {
   overlap: 'Пересечение дат',
 }
 
-export function getOverviewEntries(metric: LabMetric) {
-  return overviewRequests.filter((request) =>
+export function getOverviewEntries(
+  metric: LabMetric,
+  requests: OverviewRequest[] = overviewRequests,
+) {
+  return requests.filter((request) =>
     metric === 'overdue' ? request.attention === 'overdue' : request.status === metric,
   )
 }

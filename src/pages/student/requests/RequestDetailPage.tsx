@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { equipmentMocks, formatPeriod } from '../../../features/equipment'
+import { formatPeriod, type Equipment } from '../../../features/equipment'
 import { eventMocks } from '../../../features/events'
 import {
   RequestHistory,
@@ -16,6 +16,7 @@ import './request-detail.css'
 
 interface RequestDetailPageProps {
   request?: StudentRequest
+  equipment: Equipment[]
   onAction: (id: string, action: RequestAction) => string | undefined
 }
 
@@ -26,7 +27,11 @@ const actionNotices: Record<RequestAction['type'], string> = {
   extend: 'Запрос продления отправлен. Текущая дата возврата пока не меняется.',
 }
 
-export function RequestDetailPage({ request, onAction }: RequestDetailPageProps) {
+export function RequestDetailPage({
+  request,
+  equipment: catalog,
+  onAction,
+}: RequestDetailPageProps) {
   const [notice, setNotice] = useState('')
   const noticeRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -51,9 +56,7 @@ export function RequestDetailPage({ request, onAction }: RequestDetailPageProps)
     )
   }
 
-  const equipment = request.equipmentIds.flatMap((id) =>
-    equipmentMocks.filter((item) => item.id === id),
-  )
+  const equipment = request.equipmentIds.flatMap((id) => catalog.filter((item) => item.id === id))
   const event = eventMocks.find((entry) => entry.id === request.eventId)
   const approved = request.status === 'approved'
   const issued = request.status === 'issued'

@@ -22,6 +22,8 @@ export interface Equipment {
   sector: string
   status: EquipmentStatus
   image: string
+  conditionLabel?: string
+  ownerLabel?: string
 }
 export const statusLabels: Record<EquipmentStatus, string> = {
   available: 'Свободно',

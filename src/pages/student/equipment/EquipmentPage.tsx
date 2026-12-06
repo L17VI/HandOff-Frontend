@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import {
-  equipmentMocks,
   AvailabilityCalendar,
   formatPeriod,
   isRangeAvailable,
@@ -12,18 +11,23 @@ import './equipment.css'
 
 interface EquipmentPageProps {
   item: Equipment
+  equipment: Equipment[]
   draftIds: string[]
   bookingRange: DateRange
   onAdd: (equipmentId: string, range: DateRange) => void
 }
 
-export function EquipmentPage({ item, draftIds, bookingRange, onAdd }: EquipmentPageProps) {
+export function EquipmentPage({
+  item,
+  equipment,
+  draftIds,
+  bookingRange,
+  onAdd,
+}: EquipmentPageProps) {
   const [range, setRange] = useState<DateRange>(bookingRange)
   const available = isRangeAvailable(item, range)
   const isProjector = item.category === 'Проекторы'
-  const recommended = isProjector
-    ? equipmentMocks.find((equipment) => equipment.id === '028')
-    : undefined
+  const recommended = isProjector ? equipment.find((entry) => entry.id === '028') : undefined
   const sameRange = bookingRange.start === range.start && bookingRange.end === range.end
   const inDraft = (id: string) => draftIds.includes(id) && sameRange
   const added = inDraft(item.id)
@@ -39,9 +43,9 @@ export function EquipmentPage({ item, draftIds, bookingRange, onAdd }: Equipment
             : 'Занято на эти даты'
   const specs = [
     ['Разъёмы', item.description],
-    ['Состояние', 'Рабочее'],
+    ['Состояние', item.conditionLabel ?? 'Рабочее'],
     ['Комплект', isProjector ? 'Проектор' : item.category === 'Мониторы' ? 'Монитор' : 'Кабель'],
-    ['Владелец', 'Личный фонд лаборатории'],
+    ['Владелец', item.ownerLabel ?? 'Личный фонд лаборатории'],
     ['Где лежит', item.location],
   ]
 

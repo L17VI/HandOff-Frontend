@@ -5,7 +5,11 @@ export function readFormFields(form: HTMLFormElement) {
 
 export function reportFieldError(form: HTMLFormElement, name: string, message: string) {
   const field = form.elements.namedItem(name)
-  if (field instanceof HTMLInputElement || field instanceof HTMLSelectElement) {
+  if (
+    field instanceof HTMLInputElement ||
+    field instanceof HTMLSelectElement ||
+    field instanceof HTMLTextAreaElement
+  ) {
     field.setCustomValidity(message)
     field.setAttribute('aria-invalid', 'true')
     field.reportValidity()
@@ -13,7 +17,11 @@ export function reportFieldError(form: HTMLFormElement, name: string, message: s
 }
 
 export function clearFieldError(field: EventTarget | null) {
-  if (field instanceof HTMLInputElement || field instanceof HTMLSelectElement) {
+  if (
+    field instanceof HTMLInputElement ||
+    field instanceof HTMLSelectElement ||
+    field instanceof HTMLTextAreaElement
+  ) {
     field.setCustomValidity('')
     field.removeAttribute('aria-invalid')
   }

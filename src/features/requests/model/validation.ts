@@ -1,4 +1,4 @@
-import { equipmentMocks, isRangeAvailable } from '../../equipment'
+import { equipmentMocks, isRangeAvailable, type Equipment } from '../../equipment'
 import { eventMocks } from '../../events'
 import type { RequestDraftData, RequestErrors } from './draft'
 
@@ -7,6 +7,7 @@ export const defaultMaxBookingDays = 14
 export function validateRequest(
   draft: RequestDraftData,
   maxBookingDays = defaultMaxBookingDays,
+  equipment: Equipment[] = equipmentMocks,
 ): RequestErrors {
   const errors: RequestErrors = {}
   const validDate = (date: string) =>
@@ -34,7 +35,7 @@ export function validateRequest(
     errors.equipment = 'Добавьте оборудование из каталога.'
   } else if (!errors.start && !errors.end) {
     const unavailable = draft.equipmentIds.some((id) => {
-      const item = equipmentMocks.find((equipment) => equipment.id === id)
+      const item = equipment.find((entry) => entry.id === id)
       return !item || !isRangeAvailable(item, draft.range)
     })
     if (unavailable) {

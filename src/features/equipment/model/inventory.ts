@@ -2,7 +2,7 @@ export const inventoryStatuses = {
   available: 'На месте',
   inspection: 'Проверить возврат',
   issued: 'На руках',
-  closed: 'Закрыто',
+  closed: 'Закрыто для брони',
   draft: 'Черновик',
   archived: 'В архиве',
 } as const
@@ -13,6 +13,7 @@ export const equipmentConditions = {
   operational: 'Рабочее',
   broken: 'Неисправное',
   maintenance: 'На обслуживании',
+  inspection: 'Требует проверки',
 } as const
 
 export const equipmentOwners = {
@@ -41,6 +42,7 @@ export interface InventoryItem {
   compatibleItemId: string
   quantity: number | null
   status: InventoryStatus
+  bookingClosureReason?: string
   image?: string
 }
 
@@ -58,15 +60,16 @@ export function filterInventory(items: InventoryItem[], filters: InventoryFilter
   const query = filters.query.trim().toLocaleLowerCase('ru')
 
   return items.filter((item) => {
+    const status = getInventoryStatus(item)
     const matchesGroup =
-      filters.group === 'current' ? item.status !== 'archived' : item.status === filters.group
+      filters.group === 'current' ? status !== 'archived' : status === filters.group
     const searchText = [item.name, item.model, item.id].join(' ').toLocaleLowerCase('ru')
 
     return (
       matchesGroup &&
       (!filters.category || item.category === filters.category) &&
       (!filters.storageId || item.storageId === filters.storageId) &&
-      (!filters.status || item.status === filters.status) &&
+      (!filters.status || status === filters.status) &&
       searchText.includes(query)
     )
   })
@@ -81,5 +84,45 @@ export function getEditableInventoryStatuses(item: InventoryItem | undefined): I
     return [item.status]
   }
 
-  return ['available', 'closed', 'draft', 'archived']
+  const statuses: InventoryStatus[] = ['available', 'draft', 'archived']
+  return item?.status === 'closed' ? ['closed', ...statuses] : statuses
+}
+
+export function isBookingClosed(item: InventoryItem) {
+  return (
+    Boolean(item.bookingClosureReason) ||
+    item.status === 'closed' ||
+    item.condition !== 'operational'
+  )
+}
+
+export function getInventoryStatus(item: InventoryItem): InventoryStatus {
+  return isBookingClosed(item) && item.status !== 'archived' && item.status !== 'draft'
+    ? 'closed'
+    : item.status
+}
+
+export function canCloseBooking(item: InventoryItem) {
+  return !isBookingClosed(item) && item.status !== 'archived' && item.status !== 'draft'
+}
+
+export function canReopenBooking(item: InventoryItem) {
+  return (
+    isBookingClosed(item) &&
+    item.condition === 'operational' &&
+    item.status !== 'archived' &&
+    item.status !== 'draft' &&
+    (item.status !== 'closed' || item.quantity !== null)
+  )
+}
+
+export function withEquipmentCondition(
+  item: InventoryItem,
+  condition: InventoryItem['condition'],
+): InventoryItem {
+  return {
+    ...item,
+    condition,
+    status: item.status === 'available' && condition !== 'operational' ? 'closed' : item.status,
+  }
 }

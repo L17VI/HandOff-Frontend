@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Icon } from '../../shared/ui/Icon'
 import {
   filterInventory,
+  getInventoryStatus,
   getInventoryCategories,
   inventoryStatuses,
   type InventoryFilters,
@@ -156,6 +157,7 @@ export function AdminCatalogPage({
         >
           {items.map((item) => {
             const location = locations.find((entry) => entry.id === item.storageId)
+            const status = getInventoryStatus(item)
             const cardHref = `#/admin/catalog/${encodeURIComponent(item.id)}`
 
             return (
@@ -211,9 +213,9 @@ export function AdminCatalogPage({
                 >
                   <span
                     className="admin-badge"
-                    data-status={item.status}
+                    data-status={status}
                   >
-                    {inventoryStatuses[item.status]}
+                    {inventoryStatuses[status]}
                   </span>
                 </td>
                 <td role="cell">

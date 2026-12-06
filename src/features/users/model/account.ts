@@ -33,3 +33,10 @@ export function isAccountEmailTaken(accounts: Account[], email: string, currentI
     (account) => account.id !== currentId && account.email.toLowerCase() === email.toLowerCase(),
   )
 }
+
+export const accountRoleHelp = {
+  student: 'Студент может брать оборудование и отмечать его возврат.',
+  trustedStudent:
+    'Заявки доверенного пользователя одобряются автоматически, если техника свободна.',
+  curator: 'Куратор рассматривает заявки и ведёт мероприятия.',
+}

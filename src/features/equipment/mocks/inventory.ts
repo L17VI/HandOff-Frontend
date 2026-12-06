@@ -18,7 +18,7 @@ export const inventoryMocks: InventoryItem[] = equipmentMocks.map((item) => ({
   ports: item.description,
   image: item.image,
   condition: 'operational',
-  owner: 'lab',
+  owner: item.id === '034' ? 'external' : 'lab',
   bookingTask: 'any',
   compatibleItemId: item.category === 'Проекторы' ? '028' : '',
   ...(details[item.id] ?? { model: '', quantity: null, status: 'draft', storageId: 'offsite' }),

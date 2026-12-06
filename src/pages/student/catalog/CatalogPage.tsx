@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import {
   categories,
-  equipmentMocks,
+  type Equipment,
   filterEquipment,
   EquipmentCard,
   type Category,
@@ -13,6 +13,7 @@ import type { LabEvent } from '../../../features/events'
 
 interface CatalogPageProps {
   event?: LabEvent
+  equipment: Equipment[]
 }
 
 const dateFormatter = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'long' })
@@ -33,14 +34,14 @@ function getDateLabel(start: string, end: string) {
   return `${formatDate(start)} – ${formatDate(end)}`
 }
 
-export function CatalogPage({ event }: CatalogPageProps) {
+export function CatalogPage({ event, equipment }: CatalogPageProps) {
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState<Category>('Все')
   const [sector, setSector] = useState('')
   const [sort, setSort] = useState('available')
   const [startDate, setStartDate] = useState(event?.range.start ?? '2026-11-18')
   const [endDate, setEndDate] = useState(event?.range.end ?? '2026-11-20')
-  const items = filterEquipment(equipmentMocks, query, category, sector, sort)
+  const items = filterEquipment(equipment, query, category, sector, sort)
   const dateLabel = getDateLabel(startDate, endDate)
 
   function clearFilters() {
@@ -103,9 +104,16 @@ export function CatalogPage({ event }: CatalogPageProps) {
               onChange={(event) => setSector(event.target.value)}
             >
               <option value="">Все места хранения</option>
-              <option value="А">Сектор А</option>
-              <option value="Б">Сектор Б</option>
-              <option value="В">Сектор В</option>
+              {[...new Set(equipment.map((item) => item.sector).filter(Boolean))]
+                .sort()
+                .map((value) => (
+                  <option
+                    key={value}
+                    value={value}
+                  >
+                    Сектор {value}
+                  </option>
+                ))}
             </select>
             <Icon name="chevron" />
           </label>

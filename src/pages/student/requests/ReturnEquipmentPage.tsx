@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react'
-import { equipmentMocks } from '../../../features/equipment'
+import type { Equipment } from '../../../features/equipment'
 import { type RequestAction, type StudentRequest } from '../../../features/requests'
 import { Icon } from '../../../shared/ui/Icon'
 import './requests.css'
@@ -8,9 +8,11 @@ import './return-equipment.css'
 
 export function ReturnEquipmentPage({
   request,
+  equipment: catalog,
   onAction,
 }: {
   request?: StudentRequest
+  equipment: Equipment[]
   onAction: (id: string, action: RequestAction) => string | undefined
 }) {
   const [returnedIds, setReturnedIds] = useState<string[]>([])
@@ -55,9 +57,7 @@ export function ReturnEquipmentPage({
     )
   }
 
-  const equipment = request.equipmentIds.flatMap((id) =>
-    equipmentMocks.filter((item) => item.id === id),
-  )
+  const equipment = request.equipmentIds.flatMap((id) => catalog.filter((item) => item.id === id))
   const incomplete = returnedIds.length < request.equipmentIds.length
   const requestId = request.id
   function submit(event: FormEvent<HTMLFormElement>) {

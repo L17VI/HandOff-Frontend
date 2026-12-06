@@ -19,3 +19,10 @@ export function countStoragePositions(
 ) {
   return items.filter((item) => item.storageId === storageId && item.status !== 'archived').length
 }
+
+export function isStorageAddressTaken(locations: StorageLocation[], location: StorageLocation) {
+  const address = formatStorage(location).toLocaleLowerCase('ru')
+  return locations.some(
+    (entry) => entry.id !== location.id && formatStorage(entry).toLocaleLowerCase('ru') === address,
+  )
+}

@@ -4,6 +4,7 @@ import { Modal } from '../../shared/ui/Modal'
 import {
   countStoragePositions,
   formatStorage,
+  isStorageAddressTaken,
   type StorageLocation,
 } from '../../features/storage/storage'
 import type { InventoryItem } from '../../features/equipment/model/inventory'
@@ -117,12 +118,7 @@ function StorageEditor({
       return
     }
 
-    const address = formatStorage(next).toLocaleLowerCase('ru')
-    if (
-      locations.some(
-        (entry) => entry.id !== next.id && formatStorage(entry).toLocaleLowerCase('ru') === address,
-      )
-    ) {
+    if (isStorageAddressTaken(locations, next)) {
       reportFieldError(form, 'name', 'Место с таким адресом уже есть.')
       return
     }

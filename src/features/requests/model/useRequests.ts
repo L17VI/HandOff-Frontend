@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import type { DateRange } from '../../equipment'
+import type { DateRange, Equipment } from '../../equipment'
 import { createEmptyDraft, type RequestAction, type StudentRequest } from './draft'
 import { applyRequestAction } from './actions'
 import { validateRequest } from './validation'
 import { requestMocks } from '../mocks/requests'
 
-export function useRequests(maxBookingDays: number) {
+export function useRequests(maxBookingDays: number, equipment: Equipment[]) {
   const [draft, setDraft] = useState(createEmptyDraft)
   const [requests, setRequests] = useState<StudentRequest[]>(() => [...requestMocks])
 
@@ -27,7 +27,7 @@ export function useRequests(maxBookingDays: number) {
   }
 
   function submitRequest() {
-    const errors = validateRequest(draft, maxBookingDays)
+    const errors = validateRequest(draft, maxBookingDays, equipment)
     if (Object.keys(errors).length) {
       return errors
     }

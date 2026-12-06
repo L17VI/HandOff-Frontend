@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type Dispatch, type SetStateAction } from 'react'
 import { AdminLayout, type AdminSection } from './layouts/AdminLayout'
 import { AdminCatalogPage } from '../pages/admin/AdminCatalogPage'
 import { AdminEquipmentPage } from '../pages/admin/AdminEquipmentPage'
@@ -7,10 +7,15 @@ import { StoragePage } from '../pages/admin/StoragePage'
 import { UsersPage } from '../pages/admin/UsersPage'
 import { NewAccountPage } from '../pages/admin/NewAccountPage'
 import { NewEquipmentPage } from '../pages/admin/NewEquipmentPage'
+import { AccessStoragePage } from '../pages/admin/AccessStoragePage'
+import { CloseBookingPage } from '../pages/admin/CloseBookingPage'
+import { overviewRequests, type OverviewRequest } from '../features/lab-overview/overviewMocks'
 import { BookingSettingsPage } from '../pages/admin/BookingSettingsPage'
-import { inventoryMocks } from '../features/equipment/mocks/inventory'
-import type { InventoryItem } from '../features/equipment/model/inventory'
-import { storageMocks } from '../features/storage/storageMocks'
+import {
+  canCloseBooking,
+  canReopenBooking,
+  type InventoryItem,
+} from '../features/equipment/model/inventory'
 import type { StorageLocation } from '../features/storage/storage'
 import { accountMocks } from '../features/users/mocks/accounts'
 import type { Account } from '../features/users/model/account'
@@ -22,6 +27,7 @@ const titles: Record<AdminSection, string> = {
   storage: 'Места хранения',
   users: 'Пользователи',
   settings: 'Настройки бронирования',
+  management: 'Управление доступом и хранением',
 }
 
 const equipmentPath = '#/admin/catalog/'
@@ -45,6 +51,9 @@ function getAdminSection(route: string): AdminSection {
   if (route === '#/admin/settings') {
     return 'settings'
   }
+  if (route === '#/admin/management') {
+    return 'management'
+  }
   return 'overview'
 }
 
@@ -58,24 +67,35 @@ export function AdminApp({
   onLogout,
   maxBookingDays,
   onSaveBookingDays,
+  inventory,
+  setInventory,
+  locations,
+  setLocations,
 }: {
   onLogout: () => void
   maxBookingDays: number
   onSaveBookingDays: (days: number) => void
+  inventory: InventoryItem[]
+  setInventory: Dispatch<SetStateAction<InventoryItem[]>>
+  locations: StorageLocation[]
+  setLocations: Dispatch<SetStateAction<StorageLocation[]>>
 }) {
   const [route, setRoute] = useState(() => window.location.hash)
-  const [inventory, setInventory] = useState(inventoryMocks)
-  const [locations, setLocations] = useState(storageMocks)
+  const [requests, setRequests] = useState(overviewRequests)
   const [accounts, setAccounts] = useState(accountMocks)
   const [notice, setNotice] = useState<{ route: string; message: string } | null>(null)
   const section = getAdminSection(route)
   const isEquipment = route.startsWith(equipmentPath)
+  const isClosingBooking = isEquipment && route.endsWith('/close-booking')
+  const itemRoute = isClosingBooking ? route.slice(0, -'/close-booking'.length) : route
   const item = isEquipment
-    ? inventory.find((entry) => equipmentPath + encodeURIComponent(entry.id) === route)
+    ? inventory.find((entry) => equipmentPath + encodeURIComponent(entry.id) === itemRoute)
     : undefined
   let title = titles[section]
   if (isEquipment) {
-    title = item?.name ?? 'Оборудование не найдено'
+    title = isClosingBooking
+      ? 'Закрыть оборудование для брони'
+      : (item?.name ?? 'Оборудование не найдено')
   } else if (route === newEquipmentRoute) {
     title = 'Новое оборудование'
   } else if (route === newAccountRoute) {
@@ -139,9 +159,61 @@ export function AdminApp({
     showNotice('Настройки бронирования сохранены.')
   }
 
+  function closeBooking(current: InventoryItem, reason: string) {
+    if (!canCloseBooking(current)) {
+      return
+    }
+    setInventory((items) =>
+      items.map((item) =>
+        item.id === current.id && canCloseBooking(item)
+          ? { ...item, bookingClosureReason: reason }
+          : item,
+      ),
+    )
+    showNotice(
+      'Оборудование закрыто для новых броней.',
+      `${equipmentPath}${encodeURIComponent(current.id)}`,
+    )
+  }
+
+  function reopenBooking(current: InventoryItem) {
+    if (!canReopenBooking(current)) {
+      return
+    }
+    setInventory((items) =>
+      items.map((item) =>
+        item.id === current.id && canReopenBooking(item)
+          ? {
+              ...item,
+              bookingClosureReason: undefined,
+              status: item.status === 'closed' ? 'available' : item.status,
+            }
+          : item,
+      ),
+    )
+    showNotice('Оборудование снова открыто для брони.')
+  }
+
+  function saveOwnerApproval(
+    id: string,
+    ownerApproval: NonNullable<OverviewRequest['ownerApproval']>,
+  ) {
+    setRequests((items) =>
+      items.map((request) => (request.id === id ? { ...request, ownerApproval } : request)),
+    )
+    showNotice(
+      ownerApproval === 'confirmed' ? 'Согласие владельца отмечено.' : 'Согласование отложено.',
+    )
+  }
+
   const editor = { inventory, locations, onSave: saveItem }
   const message = notice?.route === route ? notice.message : ''
-  let page = <LabOverviewPage inventory={inventory} />
+  let page = (
+    <LabOverviewPage
+      inventory={inventory}
+      requests={requests}
+    />
+  )
   if (route === newEquipmentRoute) {
     page = <NewEquipmentPage {...editor} />
   } else if (route === newAccountRoute) {
@@ -158,10 +230,34 @@ export function AdminApp({
         onSave={saveBookingDays}
       />
     )
+  } else if (section === 'management') {
+    page = (
+      <AccessStoragePage
+        inventory={inventory}
+        accounts={accounts}
+        locations={locations}
+        requests={requests}
+        onSaveAccount={saveAccount}
+        onSaveLocation={saveLocation}
+        onSaveEquipment={(next) => saveItem(next, next.id)}
+        onOwnerApproval={saveOwnerApproval}
+      />
+    )
+  } else if (isClosingBooking) {
+    page = (
+      <CloseBookingPage
+        key={itemRoute}
+        item={item}
+        requests={requests}
+        onCloseBooking={closeBooking}
+      />
+    )
   } else if (isEquipment) {
     page = (
       <AdminEquipmentPage
         item={item}
+        requests={requests}
+        onReopenBooking={reopenBooking}
         {...editor}
       />
     )
@@ -193,6 +289,7 @@ export function AdminApp({
     <AdminLayout
       page={section}
       onLogout={onLogout}
+      requests={requests}
     >
       {page}
       <p
