@@ -48,6 +48,27 @@ try {
       note: reject.reason.trim(),
     })
   })
+
+  test('отмена сотрудником сохраняет причину и доступна только до выдачи', () => {
+    const pending = staffOnlyRequests.find(({ id }) => id === '043')
+    assert.ok(pending)
+    const reason = 'Оборудование нужно проверить.'
+    assert.match(
+      decideStaffRequest([pending], inventoryMocks, pending.id, { type: 'cancel', reason: ' ' }, at)
+        .error,
+      /причину/,
+    )
+    assert.match(apply([current], { type: 'cancel', reason }).error, /до выдачи/)
+    const { requests } = decideStaffRequest(
+      [pending],
+      inventoryMocks,
+      pending.id,
+      { type: 'cancel', reason },
+      at,
+    )
+    assert.equal(requests[0].status, 'cancelled')
+    assert.deepEqual(requests[0].history[0], { kind: 'staff_cancelled', at, note: reason })
+  })
 } finally {
   await server.close()
 }

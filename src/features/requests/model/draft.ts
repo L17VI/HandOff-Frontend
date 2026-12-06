@@ -39,6 +39,7 @@ export interface RequestHistoryEntry {
     | 'return_disputed'
     | 'returned'
     | 'cancelled'
+    | 'staff_cancelled'
     | 'extension_requested'
     | 'extension_approved'
     | 'extension_rejected'

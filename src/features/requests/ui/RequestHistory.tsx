@@ -13,6 +13,7 @@ const historyTitles: Record<RequestHistoryEntry['kind'], string> = {
   return_disputed: 'Сотрудник отметил спор по возврату',
   returned: 'Сотрудник подтвердил возврат',
   cancelled: 'Вы отменили заявку',
+  staff_cancelled: 'Сотрудник отменил заявку',
   extension_requested: 'Вы запросили продление',
 }
 

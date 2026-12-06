@@ -15,6 +15,7 @@ import { Icon } from '../../../shared/ui/Icon'
 import { AdminBackLink } from '../../admin/ui/AdminBackLink'
 import { AdminHeading } from '../../admin/ui/AdminHeading'
 import { AdminSelect } from '../../admin/ui/AdminSelect'
+import { StaffDecisionResult } from '../../admin/ui/StaffDecisionResult'
 import { AdminTable } from '../../admin/ui/AdminTable'
 import { StaffRequestBadge } from '../../admin/requests/StaffQueuePage'
 
@@ -85,6 +86,18 @@ export function ReturnReviewPage({
       >
         <StaffRequestBadge request={request} />
       </AdminHeading>
+      {request.status === 'dispute' && (
+        <StaffDecisionResult
+          kind="dispute"
+          description={
+            request.returnInspection?.comment ??
+            request.note ??
+            'Отметка студента и результат проверки сохранены в истории.'
+          }
+          href={staffReturnsHref}
+          action="К выдаче и возврату"
+        />
+      )}
       <div className="staff-return-grid">
         <form
           className="admin-panel admin-page-form"

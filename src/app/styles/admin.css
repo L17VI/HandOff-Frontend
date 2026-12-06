@@ -1025,3 +1025,40 @@
 .staff-event-venue input {
   @apply ps-10;
 }
+
+.staff-decision-dialog {
+  @apply grid gap-4;
+}
+
+.staff-decision-dialog .staff-decision-warning ul {
+  @apply mt-2 list-disc ps-5;
+}
+
+.staff-decision-dialog input[aria-invalid='true'] {
+  @apply border-red-800;
+}
+
+.staff-decision-result {
+  @apply mb-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-[#e2f0e5] text-[#296044];
+}
+
+.staff-decision-result[data-result='dispute'] {
+  @apply bg-[#f7e3df] text-[#893930];
+}
+
+.staff-decision-result-copy {
+  @apply flex min-w-0 items-start gap-3;
+  overflow-wrap: anywhere;
+}
+
+.staff-decision-result-copy > .icon {
+  @apply mt-1 size-5 shrink-0;
+}
+
+.staff-decision-result-copy p {
+  @apply mt-1 text-body-sm;
+}
+
+.staff-decision-result .admin-secondary {
+  @apply bg-white;
+}

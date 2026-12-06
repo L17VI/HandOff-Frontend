@@ -151,7 +151,7 @@ function StudentApp({
   const { draft, setDraft, requests, addEquipment, removeEquipment, submitRequest, actOnRequest } =
     useRequests(maxBookingDays, equipment, studentRequests, setStudentRequests, lastRequestId)
   const { notifications, markRead, markAllRead } = useNotifications(requests)
-  const notificationItems = getNotificationItems(notifications, requests)
+  const notificationItems = getNotificationItems(notifications, requests, equipment)
   const routePath = route.split('?')[0]
   const isNewRequest = routePath === '#/requests/new'
   const isRequests = routePath === '#/requests'

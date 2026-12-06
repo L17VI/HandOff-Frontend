@@ -20,7 +20,8 @@ export const staffTaskLabels: Record<StaffRequest['task'], string> = {
 }
 
 export type StaffDecision =
-  | { type: 'approve' | 'cancel' | 'approve_extension' }
+  | { type: 'approve' | 'approve_extension' }
+  | { type: 'cancel'; reason: string }
   | { type: 'reject_extension'; reason: string }
   | { type: 'reject'; reason: string }
 
@@ -93,6 +94,11 @@ export function getDecisionError(
   decision: StaffDecision,
 ) {
   switch (decision.type) {
+    case 'cancel':
+      if (!decision.reason.trim() || decision.reason.trim().length > 500) {
+        return 'Укажите причину отмены, не больше 500 символов.'
+      }
+      break
     case 'reject':
       if (!decision.reason.trim() || decision.reason.trim().length > 500) {
         return 'Укажите причину отказа, не больше 500 символов.'
@@ -214,7 +220,12 @@ export function decideStaffRequest(
         case 'approve':
           return withHistory(entry, { status: 'approved' }, 'approved')
         case 'cancel':
-          return withHistory(entry, { status: 'cancelled' }, 'cancelled')
+          return withHistory(
+            entry,
+            { status: 'cancelled' },
+            'staff_cancelled',
+            decision.reason.trim(),
+          )
         case 'reject': {
           const reason = decision.reason.trim()
           return withHistory(

@@ -3,7 +3,7 @@ import { useLabEvents } from '../../../features/events'
 import { useState } from 'react'
 import { formatPeriod } from '../../../features/equipment'
 import type { InventoryItem } from '../../../features/equipment/model/inventory'
-import { RequestHistory } from '../../../features/requests'
+import { RequestHistory, formatRequestPeriod } from '../../../features/requests'
 import {
   getDecisionError,
   getPendingConflicts,
@@ -15,7 +15,8 @@ import {
 } from '../../../features/requests/model/staffRequest'
 import { formatStorage, type StorageLocation } from '../../../features/storage/storage'
 import { Icon } from '../../../shared/ui/Icon'
-import { Modal } from '../../../shared/ui/Modal'
+import { ApproveConflictDialog, CancelStaffRequestDialog } from './RequestDecisionDialogs'
+import { StaffDecisionResult } from '../ui/StaffDecisionResult'
 import { AdminBackLink } from '../ui/AdminBackLink'
 import { AdminHeading } from '../ui/AdminHeading'
 import { AdminTable } from '../ui/AdminTable'
@@ -65,6 +66,14 @@ export function StaffRequestPage({
         </div>
       </AdminHeading>
 
+      {request.status === 'approved' && (
+        <StaffDecisionResult
+          kind="approved"
+          description={`Комплект зарезервирован на ${formatRequestPeriod(request.range)}. Студент увидит решение и данные о выдаче.`}
+          href={staffRequestsHref}
+          action="К заявкам"
+        />
+      )}
       <div className="staff-request-grid">
         <section
           className="admin-panel staff-request-panel staff-request-details"
@@ -183,12 +192,6 @@ function RequestDecision({
     : undefined
   const affected = awaitingDecision ? getPendingConflicts(selected, requests) : []
 
-  function act(id: string, decision: StaffDecision) {
-    const message = onDecision(id, decision)
-    setError(message ?? '')
-    return !message
-  }
-
   return (
     <>
       {conflicts.length > 0 && (
@@ -270,17 +273,25 @@ function RequestDecision({
         </div>
       )}
       <div className="staff-decision-actions">
-        {awaitingDecision && (
-          <button
-            type="button"
-            className="admin-primary"
-            disabled={Boolean(approvalError)}
-            onClick={() => act(selected.id, { type: 'approve' })}
-          >
-            <Icon name="check" />
-            Одобрить заявку № {selected.id}
-          </button>
-        )}
+        {awaitingDecision &&
+          (affected.length > 0 && !approvalError ? (
+            <ApproveConflictDialog
+              key={selected.id}
+              request={selected}
+              affected={affected}
+              onConfirm={() => onDecision(selected.id, { type: 'approve' })}
+            />
+          ) : (
+            <button
+              type="button"
+              className="admin-primary"
+              disabled={Boolean(approvalError)}
+              onClick={() => setError(onDecision(selected.id, { type: 'approve' }) ?? '')}
+            >
+              <Icon name="check" />
+              Одобрить заявку № {selected.id}
+            </button>
+          ))}
         {pendingExtension && (
           <a
             className="admin-primary"
@@ -297,34 +308,11 @@ function RequestDecision({
             >
               Отклонить с причиной
             </a>
-            <Modal
-              title={`Отменить заявку № ${selected.id}?`}
-              trigger="Отменить заявку"
-              triggerClassName="admin-primary admin-close-booking"
-            >
-              <p>Оборудование освободится для других заявок.</p>
-              <div className="admin-form-actions">
-                <button
-                  type="button"
-                  className="admin-primary admin-close-booking"
-                  onClick={(event) => {
-                    const dialog = event.currentTarget.closest('dialog')
-                    if (act(selected.id, { type: 'cancel' })) {
-                      dialog?.close()
-                    }
-                  }}
-                >
-                  Подтвердить отмену
-                </button>
-                <button
-                  type="button"
-                  className="admin-secondary"
-                  onClick={(event) => event.currentTarget.closest('dialog')?.close()}
-                >
-                  Назад
-                </button>
-              </div>
-            </Modal>
+            <CancelStaffRequestDialog
+              key={selected.id}
+              requestId={selected.id}
+              onConfirm={(reason) => onDecision(selected.id, { type: 'cancel', reason })}
+            />
           </>
         )}
       </div>

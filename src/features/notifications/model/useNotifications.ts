@@ -12,6 +12,7 @@ export function useNotifications(requests: StudentRequest[]) {
       if (
         kind !== 'approved' &&
         kind !== 'rejected' &&
+        kind !== 'staff_cancelled' &&
         kind !== 'extension_approved' &&
         kind !== 'extension_rejected'
       ) {

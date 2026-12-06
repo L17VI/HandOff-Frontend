@@ -120,7 +120,9 @@ export function AdminApp({
 }) {
   const [route, setRoute] = useState(() => window.location.hash)
   const [accounts, setAccounts] = useState(accountMocks)
-  const [notice, setNotice] = useState<{ route: string; message: string } | null>(null)
+  const [notice, setNotice] = useState<{ route: string; message: string; focusId?: string } | null>(
+    null,
+  )
   const [readNotificationIds, setReadNotificationIds] = useState<Set<string>>(() => new Set())
   const notifications = getStaffNotifications(requests)
   const unreadCount = notifications.filter(({ id }) => !readNotificationIds.has(id)).length
@@ -187,8 +189,14 @@ export function AdminApp({
     document.getElementById('admin-main')?.focus({ preventScroll: true })
   }, [route])
 
-  function showNotice(message: string, destination = route) {
-    setNotice({ route: destination, message })
+  useEffect(() => {
+    if (notice?.route === route && notice.focusId) {
+      document.getElementById(notice.focusId)?.focus()
+    }
+  }, [notice, route])
+
+  function showNotice(message: string, destination = route, focusId?: string) {
+    setNotice({ route: destination, message, focusId })
     if (destination !== route) {
       window.location.hash = destination
     }
@@ -285,15 +293,26 @@ export function AdminApp({
       reject_extension: 'Продление отклонено.',
     }
     onSaveRequests(result.requests)
-    showNotice(notices[decision.type], `${staffRequestsHref}/${id}`)
+    const destination = `${staffRequestsHref}/${id}`
+    if (decision.type === 'approve') {
+      showNotice('', destination, 'staff-decision-result')
+    } else {
+      showNotice(
+        notices[decision.type],
+        destination,
+        decision.type === 'cancel' ? 'admin-main' : undefined,
+      )
+    }
     return undefined
   }
 
   function saveReturn(next: OverviewRequest) {
     onSaveRequests(updateList(requests, next))
-    showNotice(
-      next.status === 'returned' ? 'Возврат подтверждён.' : 'Спор сохранён в истории заявки.',
-    )
+    if (next.status === 'dispute') {
+      showNotice('', route, 'staff-decision-result')
+    } else {
+      showNotice('Возврат подтверждён.')
+    }
   }
 
   function createEvent(event: LabEvent) {

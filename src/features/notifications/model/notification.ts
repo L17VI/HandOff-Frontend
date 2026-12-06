@@ -6,6 +6,7 @@ export interface LabNotification {
     | 'approved'
     | 'returned'
     | 'rejected'
+    | 'staff_cancelled'
     | 'extension_approved'
     | 'extension_rejected'
   note?: string
