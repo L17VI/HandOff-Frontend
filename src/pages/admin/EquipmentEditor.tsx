@@ -1,16 +1,16 @@
 import { useState, type FormEvent } from 'react'
 import { Icon } from '../../shared/ui/Icon'
-import { Modal } from '../../shared/ui/Modal'
 import {
   bookingTasks,
   equipmentConditions,
   equipmentOwners,
   getEditableInventoryStatuses,
-  getInventoryCategories,
   inventoryStatuses,
   type InventoryItem,
   type InventoryStatus,
 } from '../../features/equipment/model/inventory'
+import { categories as equipmentCategories } from '../../features/equipment'
+import { EquipmentPhoto, type EquipmentPhotoState } from './EquipmentPhoto'
 import { formatStorage, type StorageLocation } from '../../features/storage/storage'
 import { BookingHistory } from './BookingHistory'
 import { AdminSelect } from './ui/AdminSelect'
@@ -22,38 +22,18 @@ export interface EquipmentEditorProps {
   onSave: (item: InventoryItem, previousId?: string) => void
 }
 
-export function EquipmentEditor(props: EquipmentEditorProps) {
-  const [formKey, setFormKey] = useState(0)
-
-  return (
-    <Modal
-      title="Добавить оборудование"
-      trigger={
-        <>
-          <Icon name="plus" />
-          Добавить оборудование
-        </>
-      }
-      triggerClassName="admin-primary"
-      onClose={() => setFormKey((key) => key + 1)}
-    >
-      <EquipmentForm
-        key={formKey}
-        {...props}
-      />
-    </Modal>
-  )
-}
-
 export function EquipmentForm({
   item,
   locations,
   inventory,
   onSave,
 }: EquipmentEditorProps & { item?: InventoryItem }) {
-  const [status, setStatus] = useState<InventoryStatus>(item?.status ?? 'draft')
+  const [status, setStatus] = useState<InventoryStatus>(item?.status ?? 'available')
+  const [photo, setPhoto] = useState<EquipmentPhotoState>({ status: 'empty' })
   const statuses = getEditableInventoryStatuses(item)
-  const categories = getInventoryCategories(inventory)
+  const categories = [
+    ...new Set([...equipmentCategories.slice(1), ...inventory.map((entry) => entry.category)]),
+  ]
   const compatibleItems = inventory.filter(
     (entry) =>
       entry.id !== item?.id && (entry.status !== 'archived' || entry.id === item?.compatibleItemId),
@@ -61,6 +41,9 @@ export function EquipmentForm({
 
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (photo.status === 'loading') {
+      return
+    }
     const form = event.currentTarget
     const field = readFormFields(form)
     const id = item?.id ?? field('id')
@@ -114,21 +97,31 @@ export function EquipmentForm({
         bookingTask,
         compatibleItemId: field('compatibleItemId'),
         status: nextStatus,
+        image: photo.status === 'ready' ? photo.url : item?.image,
       },
       item?.id,
     )
-    form.closest('dialog')?.close()
   }
 
   return (
     <form
-      className={item ? 'admin-equipment-form' : 'admin-editor'}
+      className="admin-equipment-form"
       method="post"
       onSubmit={save}
       onInput={(event) => clearFieldError(event.target)}
     >
-      <div className={item ? 'admin-panel admin-card-fields' : 'admin-create-fields'}>
-        {item && <h2>Данные карточки</h2>}
+      <div className="admin-panel admin-card-fields">
+        <h2>{item ? 'Данные карточки' : 'Основное'}</h2>
+        <label className="admin-field-wide">
+          Название
+          <input
+            name="name"
+            required
+            maxLength={120}
+            placeholder={item ? undefined : 'Например, проектор Epson EB-X24'}
+            defaultValue={item?.name}
+          />
+        </label>
         {!item && (
           <label>
             Инвентарный номер
@@ -139,24 +132,33 @@ export function EquipmentForm({
             />
           </label>
         )}
-        <label className="admin-field-wide">
-          Название
-          <input
-            name="name"
-            required
-            maxLength={120}
-            defaultValue={item?.name}
-          />
-        </label>
         <label>
           Категория
-          <input
-            name="category"
-            required
-            list="inventory-categories"
-            maxLength={80}
-            defaultValue={item?.category}
-          />
+          {item ? (
+            <input
+              name="category"
+              required
+              list="inventory-categories"
+              maxLength={80}
+              defaultValue={item.category}
+            />
+          ) : (
+            <AdminSelect
+              name="category"
+              required
+              defaultValue=""
+            >
+              <option
+                value=""
+                disabled
+              >
+                Выберите категорию
+              </option>
+              {categories.map((category) => (
+                <option key={category}>{category}</option>
+              ))}
+            </AdminSelect>
+          )}
         </label>
         <label>
           Количество
@@ -167,7 +169,7 @@ export function EquipmentForm({
             max="9999"
             step="1"
             required={status === 'available'}
-            defaultValue={item?.quantity ?? ''}
+            defaultValue={item ? (item.quantity ?? '') : 1}
           />
         </label>
         <label>
@@ -178,11 +180,13 @@ export function EquipmentForm({
             defaultValue={item?.model}
           />
         </label>
-        <label>
-          Разъёмы
-          <input
+        <label className="admin-field-wide">
+          Характеристики и разъёмы
+          <textarea
             name="ports"
-            maxLength={160}
+            rows={3}
+            maxLength={500}
+            placeholder={item ? undefined : 'Например, HDMI, VGA и пульт в комплекте'}
             defaultValue={item?.ports}
           />
         </label>
@@ -229,8 +233,15 @@ export function EquipmentForm({
           Владелец
           <AdminSelect
             name="owner"
-            defaultValue={item?.owner ?? 'lab'}
+            required
+            defaultValue={item?.owner ?? ''}
           >
+            <option
+              value=""
+              disabled
+            >
+              Выберите владельца
+            </option>
             {Object.entries(equipmentOwners).map(([value, label]) => (
               <option
                 key={value}
@@ -263,34 +274,35 @@ export function EquipmentForm({
             ))}
           </AdminSelect>
         </label>
-        <datalist id="inventory-categories">
-          {categories.map((category) => (
-            <option
-              key={category}
-              value={category}
-            />
-          ))}
-        </datalist>
+        {item && (
+          <datalist id="inventory-categories">
+            {categories.map((category) => (
+              <option
+                key={category}
+                value={category}
+              />
+            ))}
+          </datalist>
+        )}
         <div className="admin-form-actions">
           <button
             type="submit"
             className="admin-primary"
+            disabled={photo.status === 'loading'}
           >
-            {item && <Icon name="check" />}
+            <Icon name={item ? 'check' : 'plus'} />
             {item ? 'Сохранить' : 'Добавить в каталог'}
           </button>
-          {item && (
-            <a
-              className="admin-secondary"
-              href="#/admin/catalog"
-            >
-              Отмена
-            </a>
-          )}
+          <a
+            className="admin-secondary"
+            href="#/admin/catalog"
+          >
+            Отмена
+          </a>
         </div>
       </div>
 
-      {item && (
+      {item ? (
         <div className="admin-booking-aside">
           <section
             className="admin-panel admin-booking-panel"
@@ -352,6 +364,11 @@ export function EquipmentForm({
             />
           )}
         </div>
+      ) : (
+        <EquipmentPhoto
+          photo={photo}
+          onChange={setPhoto}
+        />
       )}
     </form>
   )

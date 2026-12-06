@@ -5,7 +5,7 @@ import { applyRequestAction } from './actions'
 import { validateRequest } from './validation'
 import { requestMocks } from '../mocks/requests'
 
-export function useRequests() {
+export function useRequests(maxBookingDays: number) {
   const [draft, setDraft] = useState(createEmptyDraft)
   const [requests, setRequests] = useState<StudentRequest[]>(() => [...requestMocks])
 
@@ -27,7 +27,7 @@ export function useRequests() {
   }
 
   function submitRequest() {
-    const errors = validateRequest(draft)
+    const errors = validateRequest(draft, maxBookingDays)
     if (Object.keys(errors).length) {
       return errors
     }

@@ -1,18 +1,12 @@
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
 import { Icon } from '../../shared/ui/Icon'
 import { Modal } from '../../shared/ui/Modal'
-import {
-  accountRoleLabels,
-  assignableRoles,
-  filterAccounts,
-  isAccountEmailTaken,
-  type Account,
-} from '../../features/users/model/account'
+import { accountRoleLabels, filterAccounts, type Account } from '../../features/users/model/account'
 import { adminAccountId } from '../../features/users/mocks/accounts'
 import { AdminHeading } from './ui/AdminHeading'
 import { AdminSelect } from './ui/AdminSelect'
 import { AdminTable } from './ui/AdminTable'
-import { clearFieldError, readFormFields, reportFieldError } from './ui/adminForm'
+import { AccountForm } from './AccountForm'
 
 interface UsersPageProps {
   accounts: Account[]
@@ -35,10 +29,13 @@ export function UsersPage({ accounts, onSave }: UsersPageProps) {
         title="Пользователи"
         description="Учётные записи, роли и доступ к сервису."
       >
-        <AccountEditor
-          accounts={accounts}
-          onSave={onSave}
-        />
+        <a
+          className="admin-primary"
+          href="#/admin/users/new"
+        >
+          <Icon name="plus" />
+          Создать учётную запись
+        </a>
       </AdminHeading>
 
       <search
@@ -162,125 +159,23 @@ export function UsersPage({ accounts, onSave }: UsersPageProps) {
   )
 }
 
-function AccountEditor({ account, accounts, onSave }: UsersPageProps & { account?: Account }) {
+function AccountEditor({ account, accounts, onSave }: UsersPageProps & { account: Account }) {
   const [formKey, setFormKey] = useState(0)
-
-  function save(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const form = event.currentTarget
-    const field = readFormFields(form)
-    const name = field('name')
-    const email = field('email').toLowerCase()
-    const role = assignableRoles.find((value) => value === field('role'))
-    if (!name) {
-      reportFieldError(form, 'name', 'Введите имя пользователя.')
-      return
-    }
-    if (isAccountEmailTaken(accounts, email, account?.id)) {
-      reportFieldError(form, 'email', 'Учётная запись с такой почтой уже есть.')
-      return
-    }
-    if (!role) {
-      return
-    }
-
-    onSave({
-      id: account?.id ?? crypto.randomUUID(),
-      name,
-      email,
-      role,
-      note: field('note'),
-      active: field('access') === 'active',
-    })
-    form.closest('dialog')?.close()
-  }
 
   return (
     <Modal
-      title={account ? 'Изменить учётную запись' : 'Создать учётную запись'}
-      trigger={
-        account ? (
-          'Изменить'
-        ) : (
-          <>
-            <Icon name="plus" />
-            Создать учётную запись
-          </>
-        )
-      }
-      triggerClassName={account ? 'admin-row-action' : 'admin-primary'}
-      triggerLabel={account ? `Изменить учётную запись: ${account.name}` : undefined}
+      title="Изменить учётную запись"
+      trigger="Изменить"
+      triggerClassName="admin-row-action"
+      triggerLabel={`Изменить учётную запись: ${account.name}`}
       onClose={() => setFormKey((key) => key + 1)}
     >
-      <form
-        className="admin-editor"
+      <AccountForm
         key={formKey}
-        method="post"
-        onSubmit={save}
-        onInput={(event) => clearFieldError(event.target)}
-      >
-        <label className="admin-field-wide">
-          Имя
-          <input
-            name="name"
-            required
-            autoComplete="name"
-            maxLength={120}
-            defaultValue={account?.name}
-          />
-        </label>
-        <label className="admin-field-wide">
-          Электронная почта
-          <input
-            type="email"
-            name="email"
-            required
-            autoComplete="email"
-            maxLength={254}
-            defaultValue={account?.email}
-          />
-        </label>
-        <label className="admin-field-wide">
-          Примечание
-          <input
-            name="note"
-            maxLength={120}
-            defaultValue={account?.note}
-          />
-        </label>
-        <label>
-          Роль
-          <AdminSelect
-            name="role"
-            defaultValue={account?.role ?? 'student'}
-          >
-            {assignableRoles.map((value) => (
-              <option
-                key={value}
-                value={value}
-              >
-                {accountRoleLabels[value]}
-              </option>
-            ))}
-          </AdminSelect>
-        </label>
-        <label>
-          Доступ
-          <AdminSelect
-            name="access"
-            defaultValue={account?.active === false ? 'disabled' : 'active'}
-          >
-            <option value="active">Активен</option>
-            <option value="disabled">Отключён</option>
-          </AdminSelect>
-        </label>
-        <button
-          type="submit"
-          className="admin-primary"
-        >
-          {account ? 'Сохранить' : 'Создать учётную запись'}
-        </button>
-      </form>
+        account={account}
+        accounts={accounts}
+        onSave={onSave}
+      />
     </Modal>
   )
 }

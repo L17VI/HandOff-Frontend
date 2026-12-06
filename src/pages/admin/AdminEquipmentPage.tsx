@@ -1,5 +1,5 @@
 import { inventoryStatuses, type InventoryItem } from '../../features/equipment/model/inventory'
-import { Icon } from '../../shared/ui/Icon'
+import { AdminBackLink } from './ui/AdminBackLink'
 import { AdminHeading } from './ui/AdminHeading'
 import { EquipmentForm, type EquipmentEditorProps } from './EquipmentEditor'
 
@@ -9,12 +9,10 @@ export function AdminEquipmentPage({
 }: EquipmentEditorProps & { item?: InventoryItem }) {
   return (
     <>
-      <a
-        className="admin-back-link"
+      <AdminBackLink
         href="#/admin/catalog"
-      >
-        <Icon name="arrow" />В каталог
-      </a>
+        label="В каталог"
+      />
       {item ? (
         <>
           <AdminHeading

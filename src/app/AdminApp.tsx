@@ -5,6 +5,9 @@ import { AdminEquipmentPage } from '../pages/admin/AdminEquipmentPage'
 import { LabOverviewPage } from '../pages/admin/LabOverviewPage'
 import { StoragePage } from '../pages/admin/StoragePage'
 import { UsersPage } from '../pages/admin/UsersPage'
+import { NewAccountPage } from '../pages/admin/NewAccountPage'
+import { NewEquipmentPage } from '../pages/admin/NewEquipmentPage'
+import { BookingSettingsPage } from '../pages/admin/BookingSettingsPage'
 import { inventoryMocks } from '../features/equipment/mocks/inventory'
 import type { InventoryItem } from '../features/equipment/model/inventory'
 import { storageMocks } from '../features/storage/storageMocks'
@@ -18,19 +21,29 @@ const titles: Record<AdminSection, string> = {
   catalog: 'Каталог',
   storage: 'Места хранения',
   users: 'Пользователи',
+  settings: 'Настройки бронирования',
 }
 
 const equipmentPath = '#/admin/catalog/'
+const newEquipmentRoute = '#/admin/equipment/new'
+const newAccountRoute = '#/admin/users/new'
 
 function getAdminSection(route: string): AdminSection {
-  if (route.startsWith(equipmentPath) || route === '#/admin/catalog') {
+  if (
+    route.startsWith(equipmentPath) ||
+    route === '#/admin/catalog' ||
+    route === newEquipmentRoute
+  ) {
     return 'catalog'
   }
   if (route === '#/admin/storage') {
     return 'storage'
   }
-  if (route === '#/admin/users') {
+  if (route === '#/admin/users' || route === newAccountRoute) {
     return 'users'
+  }
+  if (route === '#/admin/settings') {
+    return 'settings'
   }
   return 'overview'
 }
@@ -41,23 +54,39 @@ function updateList<T extends { id: string }>(items: T[], item: T) {
     : [...items, item]
 }
 
-export function AdminApp({ onLogout }: { onLogout: () => void }) {
+export function AdminApp({
+  onLogout,
+  maxBookingDays,
+  onSaveBookingDays,
+}: {
+  onLogout: () => void
+  maxBookingDays: number
+  onSaveBookingDays: (days: number) => void
+}) {
   const [route, setRoute] = useState(() => window.location.hash)
   const [inventory, setInventory] = useState(inventoryMocks)
   const [locations, setLocations] = useState(storageMocks)
   const [accounts, setAccounts] = useState(accountMocks)
-  const [notice, setNotice] = useState('')
+  const [notice, setNotice] = useState<{ route: string; message: string } | null>(null)
   const section = getAdminSection(route)
   const isEquipment = route.startsWith(equipmentPath)
   const item = isEquipment
     ? inventory.find((entry) => equipmentPath + encodeURIComponent(entry.id) === route)
     : undefined
-  const title = isEquipment ? (item?.name ?? 'Оборудование не найдено') : titles[section]
+  let title = titles[section]
+  if (isEquipment) {
+    title = item?.name ?? 'Оборудование не найдено'
+  } else if (route === newEquipmentRoute) {
+    title = 'Новое оборудование'
+  } else if (route === newAccountRoute) {
+    title = 'Новая учётная запись'
+  }
 
   useEffect(() => {
     function updateRoute() {
-      setRoute(window.location.hash)
-      setNotice('')
+      const nextRoute = window.location.hash
+      setRoute(nextRoute)
+      setNotice((current) => (current?.route === nextRoute ? current : null))
     }
     window.addEventListener('hashchange', updateRoute)
     return () => window.removeEventListener('hashchange', updateRoute)
@@ -72,24 +101,64 @@ export function AdminApp({ onLogout }: { onLogout: () => void }) {
     document.getElementById('admin-main')?.focus({ preventScroll: true })
   }, [route])
 
+  function showNotice(message: string, destination = route) {
+    setNotice({ route: destination, message })
+    if (destination !== route) {
+      window.location.hash = destination
+    }
+  }
+
   function saveItem(next: InventoryItem, previousId?: string) {
     setInventory((items) => updateList(items, next))
-    setNotice(previousId ? 'Изменения сохранены.' : 'Оборудование добавлено в каталог.')
+    if (previousId) {
+      showNotice('Изменения сохранены.')
+    } else {
+      showNotice(
+        'Оборудование добавлено в каталог.',
+        `${equipmentPath}${encodeURIComponent(next.id)}`,
+      )
+    }
   }
 
   function saveLocation(location: StorageLocation) {
     setLocations((items) => updateList(items, location))
-    setNotice('Место хранения сохранено.')
+    showNotice('Место хранения сохранено.')
   }
 
   function saveAccount(account: Account) {
     setAccounts((items) => updateList(items, account))
-    setNotice('Учётная запись сохранена.')
+    if (route === newAccountRoute) {
+      showNotice('Учётная запись создана.', '#/admin/users')
+    } else {
+      showNotice('Учётная запись сохранена.')
+    }
+  }
+
+  function saveBookingDays(days: number) {
+    onSaveBookingDays(days)
+    showNotice('Настройки бронирования сохранены.')
   }
 
   const editor = { inventory, locations, onSave: saveItem }
-  let page = <LabOverviewPage {...editor} />
-  if (isEquipment) {
+  const message = notice?.route === route ? notice.message : ''
+  let page = <LabOverviewPage inventory={inventory} />
+  if (route === newEquipmentRoute) {
+    page = <NewEquipmentPage {...editor} />
+  } else if (route === newAccountRoute) {
+    page = (
+      <NewAccountPage
+        accounts={accounts}
+        onSave={saveAccount}
+      />
+    )
+  } else if (section === 'settings') {
+    page = (
+      <BookingSettingsPage
+        maxBookingDays={maxBookingDays}
+        onSave={saveBookingDays}
+      />
+    )
+  } else if (isEquipment) {
     page = (
       <AdminEquipmentPage
         item={item}
@@ -97,7 +166,12 @@ export function AdminApp({ onLogout }: { onLogout: () => void }) {
       />
     )
   } else if (section === 'catalog') {
-    page = <AdminCatalogPage {...editor} />
+    page = (
+      <AdminCatalogPage
+        inventory={inventory}
+        locations={locations}
+      />
+    )
   } else if (section === 'storage') {
     page = (
       <StoragePage
@@ -122,10 +196,10 @@ export function AdminApp({ onLogout }: { onLogout: () => void }) {
     >
       {page}
       <p
-        className={notice ? 'admin-notice' : 'sr-only'}
+        className={message ? 'admin-notice' : 'sr-only'}
         role="status"
       >
-        {notice}
+        {message}
       </p>
     </AdminLayout>
   )

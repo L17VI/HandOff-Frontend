@@ -501,13 +501,8 @@
   @apply text-title leading-tight font-bold tracking-tight;
 }
 
-.admin-card-fields,
-.admin-create-fields {
+.admin-card-fields {
   @apply grid grid-cols-2 content-start gap-4;
-}
-
-.admin-create-fields {
-  @apply col-span-full;
 }
 
 .admin-card-fields h2,
@@ -600,7 +595,6 @@
 
 @media (width <= 32rem) {
   .admin-card-fields,
-  .admin-create-fields,
   .admin-user-filters {
     @apply grid-cols-1;
   }
@@ -608,4 +602,76 @@
   .admin-nav > * {
     @apply min-h-10 gap-1.5 px-2.5;
   }
+}
+
+.admin-narrow-page {
+  @apply grid max-w-185 gap-6;
+}
+
+.admin-narrow-page > .admin-info {
+  @apply mb-0;
+}
+
+.admin-page-form,
+.admin-photo-panel {
+  @apply grid content-start items-start gap-4;
+}
+
+.admin-page-form h2 {
+  @apply mb-1;
+}
+
+.admin-page-form label {
+  @apply grid min-w-0 gap-1.5 text-body-sm font-semibold;
+}
+
+.admin-page-form input,
+.admin-equipment-form textarea {
+  @apply min-h-11 w-full min-w-0 rounded-full border border-line bg-white px-3 font-normal;
+}
+
+.admin-equipment-form textarea {
+  @apply resize-y rounded-xl py-2;
+}
+
+.admin-page-form .admin-days-input {
+  @apply max-w-60 tabular-nums;
+}
+
+.admin-page-form input:user-invalid,
+.admin-equipment-form [aria-invalid='true'] {
+  @apply border-red-800;
+}
+
+.admin-form-help,
+.admin-photo-panel p {
+  @apply text-body-sm text-muted;
+}
+
+.admin-photo-panel {
+  @apply self-start;
+}
+
+.admin-photo-panel .admin-secondary {
+  @apply justify-self-start;
+}
+
+.admin-photo-panel .admin-photo-input {
+  @apply min-w-0 rounded-xl border border-line p-2 text-body-sm;
+}
+
+.admin-photo-input::file-selector-button {
+  @apply me-2 cursor-pointer rounded-full border-0 bg-neutral-100 px-3 py-2 font-semibold text-ink;
+}
+
+.admin-photo-input::file-selector-button:hover {
+  @apply bg-pink;
+}
+
+.admin-photo-panel .admin-photo-error {
+  @apply text-red-800;
+}
+
+.admin-primary:disabled {
+  @apply cursor-wait opacity-70;
 }

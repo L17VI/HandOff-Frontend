@@ -2,7 +2,12 @@ import { equipmentMocks, isRangeAvailable } from '../../equipment'
 import { eventMocks } from '../../events'
 import type { RequestDraftData, RequestErrors } from './draft'
 
-export function validateRequest(draft: RequestDraftData): RequestErrors {
+export const defaultMaxBookingDays = 14
+
+export function validateRequest(
+  draft: RequestDraftData,
+  maxBookingDays = defaultMaxBookingDays,
+): RequestErrors {
   const errors: RequestErrors = {}
   const validDate = (date: string) =>
     /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(`${date}T12:00:00Z`))
@@ -12,8 +17,15 @@ export function validateRequest(draft: RequestDraftData): RequestErrors {
   if (!validDate(draft.range.end)) {
     errors.end = 'Выберите дату возврата.'
   }
-  if (!errors.start && !errors.end && draft.range.end < draft.range.start) {
-    errors.end = 'Возврат не может быть раньше получения.'
+  if (!errors.start && !errors.end) {
+    const start = Date.parse(`${draft.range.start}T00:00:00Z`)
+    const end = Date.parse(`${draft.range.end}T00:00:00Z`)
+    const days = (end - start) / 86_400_000 + 1
+    if (end < start) {
+      errors.end = 'Возврат не может быть раньше получения.'
+    } else if (days > maxBookingDays) {
+      errors.end = `Сократите срок брони до ${maxBookingDays} дн. или меньше.`
+    }
   }
   if (!eventMocks.some((event) => event.id === draft.eventId)) {
     errors.eventId = 'Выберите мероприятие, для которого нужна техника.'

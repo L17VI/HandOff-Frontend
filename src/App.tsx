@@ -3,7 +3,7 @@ import { StudentLayout } from './app/layouts/StudentLayout'
 import { CatalogPage } from './pages/student/catalog/CatalogPage'
 import { EquipmentPage } from './pages/student/equipment/EquipmentPage'
 import { equipmentMocks } from './features/equipment'
-import { useRequests } from './features/requests'
+import { defaultMaxBookingDays, useRequests } from './features/requests'
 import { NewRequestPage } from './pages/student/requests/NewRequestPage'
 import { RequestsPage } from './pages/student/requests/RequestsPage'
 import { RequestSentPage } from './pages/student/requests/RequestSentPage'
@@ -26,18 +26,38 @@ import './app/styles/account.css'
 
 function App() {
   const { role, signIn, signOut } = useDemoSession()
+  const [maxBookingDays, setMaxBookingDays] = useState(defaultMaxBookingDays)
 
   if (role === 'admin') {
-    return <AdminApp onLogout={signOut} />
+    return (
+      <AdminApp
+        onLogout={signOut}
+        maxBookingDays={maxBookingDays}
+        onSaveBookingDays={setMaxBookingDays}
+      />
+    )
   }
 
-  return role === 'student' ? <StudentApp onLogout={signOut} /> : <LoginPage onSignIn={signIn} />
+  return role === 'student' ? (
+    <StudentApp
+      onLogout={signOut}
+      maxBookingDays={maxBookingDays}
+    />
+  ) : (
+    <LoginPage onSignIn={signIn} />
+  )
 }
 
-function StudentApp({ onLogout }: { onLogout: () => void }) {
+function StudentApp({
+  onLogout,
+  maxBookingDays,
+}: {
+  onLogout: () => void
+  maxBookingDays: number
+}) {
   const [route, setRoute] = useState(() => window.location.hash)
   const { draft, setDraft, requests, addEquipment, removeEquipment, submitRequest, actOnRequest } =
-    useRequests()
+    useRequests(maxBookingDays)
   const { notifications, markRead, markAllRead } = useNotifications(requests)
   const notificationItems = getNotificationItems(notifications, requests)
   const routePath = route.split('?')[0]
@@ -161,6 +181,7 @@ function StudentApp({ onLogout }: { onLogout: () => void }) {
     page = (
       <NewRequestPage
         draft={draft}
+        maxBookingDays={maxBookingDays}
         onChange={setDraft}
         onRemove={removeEquipment}
         onSubmit={submitRequest}

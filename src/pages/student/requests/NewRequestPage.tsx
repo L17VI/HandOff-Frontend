@@ -1,10 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react'
-import {
-  RequestDraft,
-  validateRequest,
-  type RequestDraftData,
-  type RequestErrors,
-} from '../../../features/requests'
+import { RequestDraft, type RequestDraftData, type RequestErrors } from '../../../features/requests'
 import { eventMocks } from '../../../features/events'
 import { formatPeriod } from '../../../features/equipment'
 import { Icon } from '../../../shared/ui/Icon'
@@ -12,12 +7,19 @@ import './requests.css'
 
 interface NewRequestPageProps {
   draft: RequestDraftData
+  maxBookingDays: number
   onChange: (draft: RequestDraftData) => void
   onRemove: (id: string) => void
   onSubmit: () => RequestErrors
 }
 
-export function NewRequestPage({ draft, onChange, onRemove, onSubmit }: NewRequestPageProps) {
+export function NewRequestPage({
+  draft,
+  maxBookingDays,
+  onChange,
+  onRemove,
+  onSubmit,
+}: NewRequestPageProps) {
   const [errors, setErrors] = useState<RequestErrors>({})
   const formRef = useRef<HTMLFormElement>(null)
 
@@ -39,9 +41,9 @@ export function NewRequestPage({ draft, onChange, onRemove, onSubmit }: NewReque
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const nextErrors = validateRequest(draft)
+    const nextErrors = onSubmit()
+    setErrors(nextErrors)
     if (Object.keys(nextErrors).length) {
-      setErrors(nextErrors)
       const field = nextErrors.start
         ? '#request-start'
         : nextErrors.end
@@ -50,9 +52,7 @@ export function NewRequestPage({ draft, onChange, onRemove, onSubmit }: NewReque
             ? '#request-event'
             : '#request-equipment-summary'
       formRef.current?.querySelector<HTMLElement>(field)?.focus()
-      return
     }
-    setErrors(onSubmit())
   }
 
   const firstEquipment = draft.equipmentIds[0]
@@ -166,7 +166,7 @@ export function NewRequestPage({ draft, onChange, onRemove, onSubmit }: NewReque
             className="field-help"
             id="request-period-help"
           >
-            Один период для всего оборудования в заявке.
+            Один период для всего комплекта, до {maxBookingDays} дн.
           </p>
           <div className="request-field">
             <label htmlFor="request-event">Мероприятие</label>

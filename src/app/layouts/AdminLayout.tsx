@@ -3,7 +3,7 @@ import { Icon, type IconName } from '../../shared/ui/Icon'
 import { Modal } from '../../shared/ui/Modal'
 import { overviewRequests } from '../../features/lab-overview/overviewMocks'
 
-export type AdminSection = 'overview' | 'catalog' | 'storage' | 'users'
+export type AdminSection = 'overview' | 'catalog' | 'storage' | 'users' | 'settings'
 
 const sections: { label: string; icon: IconName; page?: AdminSection; href?: string }[] = [
   { label: 'Обзор', icon: 'dashboard', page: 'overview', href: '#/admin' },
@@ -13,7 +13,7 @@ const sections: { label: string; icon: IconName; page?: AdminSection; href?: str
   { label: 'Места хранения', icon: 'pin', page: 'storage', href: '#/admin/storage' },
   { label: 'Мероприятия', icon: 'calendar' },
   { label: 'Пользователи', icon: 'user', page: 'users', href: '#/admin/users' },
-  { label: 'Настройки', icon: 'sliders' },
+  { label: 'Настройки', icon: 'sliders', page: 'settings', href: '#/admin/settings' },
 ]
 
 export function AdminLayout({

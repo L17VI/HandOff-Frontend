@@ -8,7 +8,7 @@ import {
   type InventoryGroup,
 } from '../../features/equipment/model/inventory'
 import { formatStorage } from '../../features/storage/storage'
-import { EquipmentEditor, type EquipmentEditorProps } from './EquipmentEditor'
+import type { EquipmentEditorProps } from './EquipmentEditor'
 import { AdminHeading } from './ui/AdminHeading'
 import { AdminTable } from './ui/AdminTable'
 import { AdminSelect } from './ui/AdminSelect'
@@ -27,7 +27,10 @@ const emptyFilters: InventoryFilters = {
   status: '',
 }
 
-export function AdminCatalogPage({ inventory, locations, onSave }: EquipmentEditorProps) {
+export function AdminCatalogPage({
+  inventory,
+  locations,
+}: Pick<EquipmentEditorProps, 'inventory' | 'locations'>) {
   const [filters, setFilters] = useState(emptyFilters)
   const items = filterInventory(inventory, filters)
   const needsCount = items.filter((item) => item.quantity === null && item.status === 'draft')
@@ -45,11 +48,13 @@ export function AdminCatalogPage({ inventory, locations, onSave }: EquipmentEdit
         title="Каталог"
         description="Оборудование, места хранения и доступность для брони."
       >
-        <EquipmentEditor
-          inventory={inventory}
-          locations={locations}
-          onSave={onSave}
-        />
+        <a
+          className="admin-primary"
+          href="#/admin/equipment/new"
+        >
+          <Icon name="plus" />
+          Добавить оборудование
+        </a>
       </AdminHeading>
 
       <fieldset className="admin-catalog-groups">
