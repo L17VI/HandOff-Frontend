@@ -30,12 +30,8 @@ export function LoginPage({ onSignIn }: LoginPageProps) {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (role !== 'student') {
-      setNotice(
-        role === 'curator'
-          ? 'Вход куратора пока недоступен.'
-          : 'Вход администратора пока недоступен.',
-      )
+    if (role === 'curator') {
+      setNotice('Вход куратора пока недоступен.')
       return
     }
     onSignIn(role)

@@ -21,12 +21,17 @@ import { NotificationsPage } from './pages/student/notifications/NotificationsPa
 import { ProfilePage } from './pages/profile/ProfilePage'
 import { LoginPage } from './pages/login/LoginPage'
 import { useDemoSession } from './features/auth/model/demoSession'
+import { AdminApp } from './app/AdminApp'
 import './app/styles/account.css'
 
 function App() {
-  const { signedIn, signIn, signOut } = useDemoSession()
+  const { role, signIn, signOut } = useDemoSession()
 
-  return signedIn ? <StudentApp onLogout={signOut} /> : <LoginPage onSignIn={signIn} />
+  if (role === 'admin') {
+    return <AdminApp onLogout={signOut} />
+  }
+
+  return role === 'student' ? <StudentApp onLogout={signOut} /> : <LoginPage onSignIn={signIn} />
 }
 
 function StudentApp({ onLogout }: { onLogout: () => void }) {

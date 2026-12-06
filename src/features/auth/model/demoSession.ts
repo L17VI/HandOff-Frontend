@@ -6,17 +6,18 @@ const sessionKey = 'handoff:demo-session'
 
 function readDemoSession() {
   try {
-    return sessionStorage.getItem(sessionKey) === 'student'
+    const role = sessionStorage.getItem(sessionKey)
+    return role === 'student' || role === 'admin' ? role : null
   } catch {
-    return false
+    return null
   }
 }
 
 export function useDemoSession() {
-  const [signedIn, setSignedIn] = useState(readDemoSession)
+  const [role, setRole] = useState(readDemoSession)
 
   function signIn(role: DemoRole) {
-    if (role !== 'student') {
+    if (role === 'curator') {
       return
     }
 
@@ -25,8 +26,8 @@ export function useDemoSession() {
     } catch {
       // При недоступном хранилище демосеанс работает до обновления страницы.
     }
-    window.location.hash = '/'
-    setSignedIn(true)
+    window.location.hash = role === 'admin' ? '/admin' : '/'
+    setRole(role)
   }
 
   function signOut() {
@@ -36,8 +37,8 @@ export function useDemoSession() {
       // Состояние React сбрасывается и без браузерного хранилища.
     }
     window.location.hash = '/login'
-    setSignedIn(false)
+    setRole(null)
   }
 
-  return { signedIn, signIn, signOut }
+  return { role, signIn, signOut }
 }

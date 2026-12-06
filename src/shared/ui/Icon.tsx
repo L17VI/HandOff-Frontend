@@ -56,6 +56,38 @@ const paths = {
       />
     </>
   ),
+  dashboard: (
+    <>
+      <rect
+        x="3"
+        y="4"
+        width="7"
+        height="10"
+        rx="1"
+      />
+      <rect
+        x="14"
+        y="4"
+        width="7"
+        height="6"
+        rx="1"
+      />
+      <rect
+        x="3"
+        y="18"
+        width="7"
+        height="5"
+        rx="1"
+      />
+      <rect
+        x="14"
+        y="14"
+        width="7"
+        height="9"
+        rx="1"
+      />
+    </>
+  ),
   chevron: <path d="m6 9 6 6 6-6" />,
   sliders: (
     <>

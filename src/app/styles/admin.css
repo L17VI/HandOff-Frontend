@@ -1,0 +1,472 @@
+@reference '../../index.css';
+
+.admin-shell {
+  --admin-dark: #2d2d2d;
+  --admin-surface: #fdfdfd;
+  --admin-neutral: #efeff0;
+  --admin-soft-pink: #ffd2f1;
+  @apply grid min-h-dvh grid-cols-[14.75rem_minmax(0,1fr)] grid-rows-[4rem_1fr] text-ink;
+  background: var(--admin-dark);
+}
+
+.admin-sidebar {
+  @apply sticky top-0 row-span-2 flex h-dvh flex-col gap-5 overflow-auto px-3.5 py-5 text-white;
+}
+
+.admin-brand {
+  @apply flex items-center gap-2.5 px-2.5 text-brand font-bold tracking-tight;
+}
+
+.admin-brand .icon {
+  @apply size-8 text-pink;
+}
+
+.admin-lab-name {
+  @apply mx-2.5 border-b border-white/20 pt-2 pb-6 text-caption leading-snug text-white/80;
+}
+
+.admin-nav {
+  @apply grid gap-1;
+}
+
+.admin-nav > * {
+  @apply flex min-h-11 items-center gap-2.5 rounded-full px-3 text-body-sm font-semibold;
+}
+
+.admin-nav .icon {
+  @apply size-5;
+}
+
+.admin-nav a:hover {
+  @apply bg-white/15;
+}
+
+.admin-nav a[aria-current='page'] {
+  @apply bg-pink font-bold text-ink;
+}
+
+.admin-nav-future {
+  @apply text-white/55;
+}
+
+.admin-account {
+  @apply mt-auto flex items-center justify-between gap-2 rounded-2xl bg-white/25 px-3 py-3 leading-snug;
+}
+
+.admin-account small {
+  @apply mt-1 block text-caption text-white/80;
+}
+
+.admin-topbar {
+  @apply col-start-2 flex items-center justify-between gap-3 px-8 font-semibold text-white;
+}
+
+.admin-icon-button {
+  @apply grid size-11 shrink-0 place-items-center rounded-xl;
+}
+
+.admin-topbar .admin-icon-button {
+  @apply size-9 border border-line bg-white text-ink;
+}
+
+.admin-topbar .admin-icon-button:hover {
+  @apply bg-pink;
+}
+
+.admin-account .admin-icon-button:hover {
+  @apply bg-white/20;
+}
+
+.admin-sidebar :focus-visible,
+.admin-topbar :focus-visible {
+  outline-color: var(--color-pink);
+}
+
+.admin-skip {
+  @apply sr-only;
+}
+
+.admin-skip:focus {
+  @apply not-sr-only fixed top-3 left-3 z-10 rounded-lg bg-white px-4 py-2 text-ink;
+}
+
+.admin-main {
+  @apply col-start-2 min-w-0 rounded-tl-[--spacing(12)] border-t-5 border-l-5 border-[#737373] p-10;
+  background: var(--admin-surface);
+}
+
+.admin-page-heading {
+  @apply mb-6 flex flex-wrap items-center justify-between gap-4;
+}
+
+.admin-page-heading h1 {
+  @apply text-[clamp(2rem,4vw,2.875rem)] leading-tight font-bold tracking-tight;
+}
+
+.admin-page-heading p {
+  @apply mt-2.5 text-body-sm text-muted;
+}
+
+.admin-primary,
+.admin-secondary {
+  @apply inline-flex min-h-11 items-center gap-2 rounded-full border border-transparent px-4 py-2 text-body-sm leading-tight font-bold;
+}
+
+.admin-primary {
+  background: var(--admin-soft-pink);
+}
+
+.admin-primary:hover {
+  @apply bg-pink;
+}
+
+.admin-secondary {
+  @apply border-line bg-white;
+}
+
+.admin-secondary:hover,
+.admin-row-action:hover {
+  @apply bg-neutral-100;
+}
+
+.admin-primary .icon,
+.admin-secondary .icon {
+  @apply size-4.5;
+}
+
+.admin-metrics {
+  @apply grid grid-cols-4 gap-3;
+}
+
+.admin-metric {
+  --metric-ink: #51555a;
+  --metric-background: var(--admin-surface);
+  --metric-border: var(--color-line);
+  --metric-icon: var(--admin-neutral);
+  @apply grid min-w-0 content-between gap-2 rounded-[--spacing(7)] border px-5 py-4;
+  background: var(--metric-background);
+  border-color: var(--metric-border);
+}
+
+.admin-metric:hover {
+  border-color: var(--metric-ink);
+}
+
+.admin-metric-pending {
+  --metric-ink: #852460;
+  --metric-background: #fff0fa;
+  --metric-border: #efcfe5;
+  --metric-icon: var(--admin-soft-pink);
+}
+
+.admin-metric-overdue {
+  --metric-ink: #734f17;
+  --metric-background: #fff5e3;
+  --metric-border: #ead4a8;
+  --metric-icon: #f8e7c7;
+}
+
+.admin-metric-dispute {
+  --metric-ink: #8d3931;
+  --metric-background: #fff0ed;
+  --metric-border: #efd1cc;
+  --metric-icon: #f8dcd7;
+}
+
+.admin-metric-title,
+.admin-metric-caption {
+  @apply flex items-center justify-between gap-2;
+}
+
+.admin-metric-title {
+  @apply text-body leading-tight font-bold;
+}
+
+.admin-metric-icon {
+  @apply grid size-10 shrink-0 place-items-center rounded-full;
+  color: var(--metric-ink);
+  background: var(--metric-icon);
+}
+
+.admin-metric-number {
+  @apply text-display-lg leading-none font-bold tabular-nums;
+}
+
+.admin-metric-caption {
+  @apply mt-2 text-body-sm leading-snug text-muted;
+}
+
+.admin-metric-caption .icon {
+  @apply size-4.5;
+  color: var(--metric-ink);
+}
+
+.admin-section,
+.admin-quick-actions {
+  @apply mt-7;
+}
+
+.admin-section h2,
+.admin-quick-actions h2 {
+  @apply mb-4 text-title leading-tight font-bold tracking-tight;
+}
+
+.admin-quick-actions {
+  @apply rounded-[--spacing(6)] border border-line p-4;
+}
+
+.admin-quick-actions > div {
+  @apply flex flex-wrap gap-3;
+}
+
+.admin-table-frame {
+  @apply rounded-[--spacing(6)] border border-line;
+  container-type: inline-size;
+}
+
+.admin-table {
+  @apply w-full border-separate border-spacing-0 text-body-sm;
+}
+
+.admin-table thead th {
+  @apply p-3 text-left text-caption font-semibold text-muted;
+  background: var(--admin-neutral);
+}
+
+.admin-table thead th:first-child {
+  @apply rounded-tl-[--spacing(6)];
+}
+
+.admin-table thead th:last-child {
+  @apply rounded-tr-[--spacing(6)];
+}
+
+.admin-table tbody :is(th, td) {
+  @apply h-18 border-t border-line px-3 py-2 text-left align-middle;
+  overflow-wrap: anywhere;
+}
+
+.admin-table tbody th {
+  @apply font-normal;
+}
+
+.admin-equipment {
+  @apply flex items-center gap-2;
+}
+
+.admin-equipment img {
+  @apply h-9 w-10 shrink-0 object-contain;
+}
+
+.admin-equipment strong,
+.admin-equipment small {
+  @apply block;
+}
+
+.admin-equipment small {
+  @apply mt-0.5 text-caption text-muted;
+}
+
+.admin-badge {
+  @apply inline-block rounded-full bg-neutral-100 px-2.5 py-1 text-caption leading-tight font-semibold;
+}
+
+.admin-badge[data-status='available'] {
+  @apply bg-[#e2f0e5] text-[#296044];
+}
+
+.admin-badge[data-status='issued'] {
+  @apply bg-[#e3ecee] text-[#2c555d];
+}
+
+.admin-badge:is([data-status='dispute'], [data-status='inspection'], [data-status='overdue']) {
+  @apply bg-[#f7e3df] text-[#893930];
+}
+
+.admin-badge:is([data-status='draft'], [data-status='overlap']) {
+  @apply bg-[#faecd1] text-[#714e17];
+}
+
+.admin-row-action {
+  @apply min-h-11 rounded-xl px-2 text-body-sm font-bold;
+}
+
+.admin-catalog-groups {
+  @apply mb-6 flex flex-wrap gap-2;
+}
+
+.admin-catalog-groups label {
+  @apply cursor-pointer;
+}
+
+.admin-catalog-groups input {
+  @apply sr-only;
+}
+
+.admin-catalog-groups span {
+  @apply inline-flex min-h-10 items-center rounded-full px-3 font-semibold text-muted;
+}
+
+.admin-catalog-groups input:checked + span {
+  @apply bg-neutral-100 font-bold text-ink;
+}
+
+.admin-catalog-groups input:focus-visible + span {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+.admin-filters {
+  @apply mb-6 grid grid-cols-[minmax(12rem,2.4fr)_repeat(3,minmax(0,1fr))] gap-3;
+}
+
+.admin-search,
+.admin-select {
+  @apply relative flex min-h-11 min-w-0 items-center rounded-full border border-line bg-white;
+}
+
+.admin-search input,
+.admin-select select {
+  @apply min-h-11 w-full min-w-0 rounded-full bg-transparent px-3;
+}
+
+.admin-search input {
+  @apply ps-10;
+}
+
+.admin-select select {
+  @apply pe-9 text-ellipsis;
+}
+
+.admin-search .icon,
+.admin-select .icon {
+  @apply pointer-events-none absolute start-3 size-4.5 text-muted;
+}
+
+.admin-select .icon {
+  @apply start-auto end-3;
+}
+
+.admin-editor {
+  @apply grid grid-cols-2 gap-3;
+}
+
+.admin-editor label {
+  @apply grid min-w-0 gap-1 text-body-sm font-semibold;
+}
+
+.admin-editor :is(input, select) {
+  @apply min-h-11 w-full rounded-lg border border-neutral-400 bg-white px-2 font-normal;
+}
+
+.admin-editor select {
+  appearance: auto;
+}
+
+.admin-editor :is(input, select):user-invalid {
+  @apply border-red-800;
+}
+
+.admin-editor button {
+  @apply col-span-full mt-2 justify-self-start;
+}
+
+.admin-dialog-list {
+  @apply grid gap-2 text-body-sm;
+}
+
+.admin-dialog-list li {
+  @apply grid gap-1 rounded-xl bg-neutral-100 p-3;
+}
+
+.admin-dialog-list span {
+  @apply text-muted;
+}
+
+.admin-empty {
+  @apply grid justify-items-center gap-2 rounded-3xl border border-line p-6 text-center text-muted;
+}
+
+.admin-footnote,
+.admin-notice {
+  @apply mt-5 text-body-sm text-muted;
+}
+
+.admin-notice {
+  @apply rounded-xl bg-[#e2f0e5] px-4 py-3 text-[#296044];
+}
+
+@media (width <= 76rem) {
+  .admin-main {
+    @apply p-7;
+  }
+  .admin-metrics {
+    @apply grid-cols-2;
+  }
+  .admin-filters {
+    @apply grid-cols-3;
+  }
+  .admin-search {
+    @apply col-span-full;
+  }
+}
+
+@media (width <= 52rem) {
+  .admin-shell {
+    @apply grid-cols-1 grid-rows-[auto_auto_1fr];
+  }
+  .admin-sidebar {
+    @apply static row-span-1 row-start-2 h-auto flex-row flex-wrap items-center justify-between gap-2 overflow-visible px-4 py-2;
+  }
+  .admin-brand,
+  .admin-lab-name,
+  .admin-nav-future {
+    @apply hidden;
+  }
+  .admin-nav {
+    @apply flex flex-wrap;
+  }
+  .admin-account {
+    @apply mt-0 bg-transparent p-0;
+  }
+  .admin-account > div {
+    @apply sr-only;
+  }
+  .admin-topbar {
+    @apply col-start-1 row-start-1 border-b border-white/20 px-4 py-3;
+  }
+  .admin-main {
+    @apply col-start-1 rounded-none border-0 p-4;
+  }
+}
+
+@media (width <= 32rem) {
+  .admin-metrics,
+  .admin-filters,
+  .admin-editor {
+    @apply grid-cols-1;
+  }
+}
+
+@container (width < 44rem) {
+  .admin-table,
+  .admin-table :is(tbody, tr, td, tbody th) {
+    display: block;
+  }
+  .admin-table thead {
+    @apply sr-only;
+  }
+  .admin-table tbody tr {
+    @apply border-b border-line px-3 py-2 last:border-b-0;
+  }
+  .admin-table tbody :is(th, td) {
+    @apply h-auto border-0 px-1 py-1;
+  }
+  .admin-table td[data-label] {
+    @apply grid grid-cols-[minmax(6rem,0.8fr)_minmax(0,1fr)] items-baseline gap-2;
+  }
+  .admin-table td[data-label]::before {
+    @apply text-caption text-muted;
+    content: attr(data-label) / '';
+  }
+}
