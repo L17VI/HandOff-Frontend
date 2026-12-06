@@ -4,10 +4,12 @@ export function AdminTable({
   label,
   headings,
   children,
+  hasActions = true,
 }: {
   label: string
   headings: string[]
   children: ReactNode
+  hasActions?: boolean
 }) {
   return (
     <div className="admin-table-frame">
@@ -26,9 +28,11 @@ export function AdminTable({
                 {heading}
               </th>
             ))}
-            <th scope="col">
-              <span className="sr-only">Действия</span>
-            </th>
+            {hasActions && (
+              <th scope="col">
+                <span className="sr-only">Действия</span>
+              </th>
+            )}
           </tr>
         </thead>
         <tbody role="rowgroup">{children}</tbody>

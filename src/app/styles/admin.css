@@ -763,3 +763,173 @@
     @apply grid-cols-1;
   }
 }
+
+.staff-metrics .admin-metrics-grid {
+  @apply grid-cols-3;
+}
+
+.staff-queue-views {
+  @apply mt-6;
+}
+
+.staff-queue-filters {
+  @apply mb-6 grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto] items-end gap-3;
+}
+
+.staff-date-filter {
+  @apply grid gap-1 text-caption text-muted;
+}
+
+.staff-date-filter input {
+  @apply min-h-11 w-full min-w-0 rounded-full border border-line bg-white px-3 text-body-sm text-ink;
+}
+
+.staff-conflict-row {
+  @apply bg-[#fff4fb];
+}
+
+.admin-badge[data-status='pending'] {
+  @apply bg-[#faecd1] text-[#714e17];
+}
+
+.admin-badge:is([data-status='extension'], [data-status='return_pending']) {
+  @apply bg-[#e3ecee] text-[#2c555d];
+}
+
+.admin-badge[data-status='approved'] {
+  @apply bg-[#e2f0e5] text-[#296044];
+}
+
+.admin-badge[data-status='rejected'] {
+  @apply bg-[#f7e3df] text-[#893930];
+}
+
+.staff-request-grid {
+  @apply grid grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)] items-start gap-5;
+  grid-template-areas: 'details decision' 'history decision';
+  grid-template-rows: auto 1fr;
+}
+
+.staff-request-details {
+  grid-area: details;
+}
+
+.staff-request-decision {
+  grid-area: decision;
+}
+
+.staff-request-history {
+  grid-area: history;
+}
+
+.staff-request-panel,
+.staff-decision-actions {
+  @apply grid min-w-0 gap-4;
+}
+
+.staff-request-fields {
+  @apply grid grid-cols-2 gap-4;
+}
+
+.staff-request-fields dt {
+  @apply text-caption text-muted;
+}
+
+.staff-request-fields dd {
+  @apply mt-1 text-body-sm font-semibold;
+  overflow-wrap: anywhere;
+}
+
+.staff-request-panel .request-history {
+  @apply m-0;
+}
+
+.staff-candidates {
+  @apply grid gap-2;
+}
+
+.staff-candidate {
+  @apply flex cursor-pointer items-start justify-between gap-3 rounded-2xl border border-line bg-neutral-50 p-3;
+}
+
+.staff-candidate:has(input:checked) {
+  @apply border-[#e4a9d2] bg-[#fff0fa];
+}
+
+.staff-candidate:focus-within {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+.staff-candidate input {
+  @apply mt-1 size-4 shrink-0 accent-accent;
+  outline: none;
+}
+
+.staff-candidate-info {
+  @apply grid min-w-0 gap-1 text-body-sm;
+}
+
+.staff-candidate-info small,
+.staff-candidate-info span {
+  @apply text-caption text-muted;
+}
+
+.staff-decision-actions {
+  @apply gap-2;
+}
+
+.staff-decision-actions > :is(a, button) {
+  @apply justify-center text-center;
+}
+
+.staff-decision-actions .admin-primary:disabled {
+  @apply cursor-not-allowed bg-neutral-100 text-muted opacity-100;
+}
+
+.staff-decision-warning,
+.staff-extension {
+  @apply rounded-xl bg-[#faecd1] p-3 text-body-sm text-[#714e17];
+}
+
+.staff-extension {
+  @apply grid gap-1 bg-neutral-100 text-ink;
+  overflow-wrap: anywhere;
+}
+
+@media (width < 74rem) {
+  .staff-request-grid {
+    @apply grid-cols-1;
+    grid-template-areas: 'details' 'decision' 'history';
+    grid-template-rows: auto;
+  }
+}
+
+@media (width < 44rem) {
+  .staff-queue-filters {
+    @apply grid-cols-2;
+  }
+
+  .staff-queue-filters .admin-search {
+    @apply col-span-full;
+  }
+}
+
+@media (width < 25rem) {
+  .staff-queue-filters,
+  .staff-request-fields {
+    @apply grid-cols-1;
+  }
+}
+
+@container (width < 48rem) {
+  .staff-metrics .admin-metrics-grid {
+    @apply grid-cols-2;
+  }
+}
+
+@container (width < 30rem) {
+  .staff-metrics .admin-metrics-grid {
+    @apply grid-cols-1;
+  }
+}

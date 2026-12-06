@@ -2,8 +2,12 @@ import type { RequestHistoryEntry } from '../model/draft'
 import { Icon } from '../../../shared/ui/Icon'
 
 const historyTitles: Record<RequestHistoryEntry['kind'], string> = {
+  rejected: 'Заявка отклонена',
+  extension_approved: 'Продление одобрено',
+  extension_rejected: 'Продление отклонено',
+  overlap_found: 'Обнаружено пересечение дат',
   submitted: 'Заявка отправлена',
-  approved: 'Куратор одобрил заявку',
+  approved: 'Заявка одобрена',
   received: 'Вы отметили получение',
   return_marked: 'Вы отметили возврат',
   returned: 'Сотрудник подтвердил возврат',
@@ -11,7 +15,20 @@ const historyTitles: Record<RequestHistoryEntry['kind'], string> = {
   extension_requested: 'Вы запросили продление',
 }
 
-export function RequestHistory({ entries }: { entries: RequestHistoryEntry[] }) {
+const staffHistoryTitles: Partial<Record<RequestHistoryEntry['kind'], string>> = {
+  received: 'Получение отмечено',
+  return_marked: 'Возврат отмечен',
+  cancelled: 'Заявка отменена',
+  extension_requested: 'Запрошено продление',
+}
+
+export function RequestHistory({
+  entries,
+  perspective = 'student',
+}: {
+  entries: RequestHistoryEntry[]
+  perspective?: 'staff' | 'student'
+}) {
   return (
     <ol className="request-history">
       {entries.map((entry, index) => (
@@ -23,7 +40,10 @@ export function RequestHistory({ entries }: { entries: RequestHistoryEntry[] }) 
             {index === 0 && <Icon name="check" />}
           </span>
           <div>
-            <h3>{historyTitles[entry.kind]}</h3>
+            <h3>
+              {(perspective === 'staff' && staffHistoryTitles[entry.kind]) ||
+                historyTitles[entry.kind]}
+            </h3>
             <time dateTime={entry.at}>
               {new Intl.DateTimeFormat('ru', {
                 day: 'numeric',

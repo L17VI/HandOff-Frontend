@@ -292,7 +292,7 @@ function OwnerApprovalCard({
   const eligible = requests.filter(
     (request) =>
       request.status === 'pending' &&
-      inventory.some((item) => item.id === request.equipmentId && item.owner !== 'lab'),
+      inventory.some((item) => request.equipmentIds.includes(item.id) && item.owner !== 'lab'),
   )
   const request = eligible.find((entry) => entry.id === id) ?? eligible[0]
   const labels = { confirmed: 'Владелец согласовал', deferred: 'Согласование отложено' }
@@ -317,7 +317,7 @@ function OwnerApprovalCard({
                   key={entry.id}
                   value={entry.id}
                 >
-                  № {entry.id}, {inventory.find((item) => item.id === entry.equipmentId)?.name}
+                  № {entry.id}, {inventory.find((item) => item.id === entry.equipmentIds[0])?.name}
                 </option>
               ))}
             </AdminSelect>

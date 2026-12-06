@@ -13,6 +13,8 @@ export interface StudentRequest extends RequestDraftData {
   status:
     'pending' | 'approved' | 'issued' | 'return_pending' | 'returned' | 'rejected' | 'cancelled'
   history: RequestHistoryEntry[]
+  rejectionReason?: string
+  ownerApproval?: 'confirmed' | 'deferred'
   extension?: { requestedEnd: string; reason: string }
   returnReport?: { returnedEquipmentIds: string[]; issue: string; submittedAt: string }
 }
@@ -26,6 +28,10 @@ export interface RequestHistoryEntry {
     | 'returned'
     | 'cancelled'
     | 'extension_requested'
+    | 'extension_approved'
+    | 'extension_rejected'
+    | 'rejected'
+    | 'overlap_found'
   at: string
   note?: string
 }

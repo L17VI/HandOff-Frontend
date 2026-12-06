@@ -13,7 +13,6 @@ interface LoginPageProps {
 
 export function LoginPage({ onSignIn }: LoginPageProps) {
   const [role, setRole] = useState<DemoRole>('student')
-  const [notice, setNotice] = useState('')
   const headingRef = useRef<HTMLHeadingElement>(null)
 
   useEffect(() => {
@@ -23,17 +22,8 @@ export function LoginPage({ onSignIn }: LoginPageProps) {
     window.scrollTo(0, 0)
   }, [])
 
-  function selectRole(nextRole: DemoRole) {
-    setRole(nextRole)
-    setNotice('')
-  }
-
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (role === 'curator') {
-      setNotice('Вход куратора пока недоступен.')
-      return
-    }
     onSignIn(role)
   }
 
@@ -93,7 +83,7 @@ export function LoginPage({ onSignIn }: LoginPageProps) {
           >
             <RoleSwitcher
               value={role}
-              onChange={selectRole}
+              onChange={setRole}
             />
             <button
               type="submit"
@@ -102,12 +92,6 @@ export function LoginPage({ onSignIn }: LoginPageProps) {
               Войти
               <Icon name="arrow" />
             </button>
-            <p
-              className="login-notice"
-              role="status"
-            >
-              {notice}
-            </p>
           </form>
         </div>
       </main>

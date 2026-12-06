@@ -1,8 +1,12 @@
+import { formatPeriod } from '../../features/equipment'
+import { getPendingConflicts } from '../../features/requests/model/staffRequest'
+import { MetricContent } from './ui/MetricContent'
 import { Icon, type IconName } from '../../shared/ui/Icon'
 import { Modal } from '../../shared/ui/Modal'
 import {
   attentionLabels,
   getOverviewEntries,
+  getOverviewAttention,
   type LabMetric,
   type OverviewRequest,
 } from '../../features/lab-overview/overviewMocks'
@@ -23,7 +27,7 @@ const metrics: Metric[] = [
 ]
 
 function equipmentName(request: OverviewRequest, inventory: InventoryItem[]) {
-  return inventory.find((item) => item.id === request.equipmentId)?.name ?? 'Оборудование'
+  return inventory.find((item) => item.id === request.equipmentIds[0])?.name ?? 'Оборудование'
 }
 
 function RequestSummary({
@@ -39,8 +43,14 @@ function RequestSummary({
         № {request.id} · {equipmentName(request, inventory)}
       </strong>
       <span>
-        {request.requester} · {request.due}
+        {request.requester} · {formatPeriod(request.range)}
       </span>
+      <a
+        className="admin-item-link"
+        href={`#/staff/requests/${request.id}`}
+      >
+        Открыть заявку
+      </a>
       {request.note && <span>{request.note}</span>}
       {request.ownerApproval && (
         <span>
@@ -68,24 +78,11 @@ function OverviewMetric({
       triggerClassName={`admin-metric admin-metric-${key}`}
       triggerLabel={`${title}, ${entries.length}`}
       trigger={
-        <>
-          <span className="admin-metric-heading">
-            <Icon
-              name={icon}
-              className="admin-metric-symbol"
-            />
-            <span className="admin-metric-title">{title}</span>
-          </span>
-          <span className="admin-metric-footer">
-            <span className="admin-metric-number">{entries.length}</span>
-            <span
-              className="admin-metric-indicator"
-              aria-hidden="true"
-            >
-              <Icon name="arrow" />
-            </span>
-          </span>
-        </>
+        <MetricContent
+          title={title}
+          count={entries.length}
+          icon={icon}
+        />
       }
     >
       {entries.length ? (
@@ -159,11 +156,12 @@ export function LabOverviewPage({
             </thead>
             <tbody role="rowgroup">
               {requests.map((request) => {
-                if (!request.attention) {
+                const attention = getOverviewAttention(request, requests)
+                if (!attention) {
                   return null
                 }
-                const item = inventory.find((entry) => entry.id === request.equipmentId)
-                const related = requests.find((entry) => entry.id === request.relatedRequestId)
+                const item = inventory.find((entry) => entry.id === request.equipmentIds[0])
+                const related = getPendingConflicts(request, requests)[0]
                 return (
                   <tr
                     role="row"
@@ -187,6 +185,12 @@ export function LabOverviewPage({
                           <small>
                             № {request.id}
                             {related && ` и № ${related.id}`}
+                            <a
+                              className="admin-item-link"
+                              href={`#/staff/requests/${request.id}`}
+                            >
+                              Открыть заявку
+                            </a>
                             {request.note && ` · ${request.note}`}
                           </small>
                         </div>
@@ -203,7 +207,7 @@ export function LabOverviewPage({
                       role="cell"
                       data-label="Вернуть до"
                     >
-                      {request.due}
+                      {formatPeriod(request.range)}
                     </td>
                     <td
                       role="cell"
@@ -211,9 +215,9 @@ export function LabOverviewPage({
                     >
                       <span
                         className="admin-badge"
-                        data-status={request.attention}
+                        data-status={attention}
                       >
-                        {attentionLabels[request.attention]}
+                        {attentionLabels[attention]}
                       </span>
                     </td>
                     <td role="cell">

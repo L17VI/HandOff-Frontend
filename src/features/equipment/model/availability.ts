@@ -46,12 +46,19 @@ function getBookedDates(item: Equipment) {
 }
 
 export function isBusyDate(item: Equipment, date: string) {
-  return item.status === 'closed' || getBookedDates(item).includes(date)
+  return (
+    item.status === 'closed' ||
+    getBookedDates(item).includes(date) ||
+    Boolean(item.reservedRanges?.some(({ start, end }) => start <= date && date <= end))
+  )
 }
 
 export function isRangeAvailable(item: Equipment, range: DateRange) {
   if (!range.start || !range.end || range.end < range.start || item.status === 'closed') {
     return false
   }
-  return !getBookedDates(item).some((date) => date >= range.start && date <= range.end)
+  return (
+    !getBookedDates(item).some((date) => date >= range.start && date <= range.end) &&
+    !item.reservedRanges?.some(({ start, end }) => start <= range.end && range.start <= end)
+  )
 }

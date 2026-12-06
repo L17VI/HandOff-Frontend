@@ -15,6 +15,9 @@ const icons: Record<LabNotification['kind'], IconName> = {
   return_reminder: 'clock',
   approved: 'check',
   returned: 'return',
+  rejected: 'info',
+  extension_approved: 'check',
+  extension_rejected: 'info',
 }
 const dateFormat = new Intl.DateTimeFormat('ru', {
   day: 'numeric',
@@ -24,12 +27,30 @@ const dateFormat = new Intl.DateTimeFormat('ru', {
   timeZone: 'Asia/Vladivostok',
 })
 
-function getNotificationContent(kind: LabNotification['kind'], request: StudentRequest) {
+function getNotificationContent({ kind, note }: LabNotification, request: StudentRequest) {
   switch (kind) {
     case 'approved':
       return {
         title: `Заявку № ${request.id} одобрили`,
         description: `Оборудование зарезервировали на ${formatPeriod(request.range)}.`,
+      }
+    case 'rejected':
+      return {
+        title: `Заявку № ${request.id} отклонили`,
+        description:
+          note ?? request.rejectionReason ?? 'Откройте заявку, чтобы узнать подробности.',
+      }
+    case 'extension_approved':
+      return {
+        title: `Заявку № ${request.id} продлили`,
+        description: note
+          ? `Новый период брони: ${note}.`
+          : 'Проверьте новую дату возврата в заявке.',
+      }
+    case 'extension_rejected':
+      return {
+        title: `Продление заявки № ${request.id} отклонили`,
+        description: 'Прежний срок возврата сохраняется.',
       }
     case 'returned':
       return {
@@ -62,7 +83,7 @@ export function getNotificationItems(
       return [
         {
           ...notification,
-          ...getNotificationContent(notification.kind, request),
+          ...getNotificationContent(notification, request),
           icon: icons[notification.kind],
           dateLabel: dateFormat.format(new Date(notification.at)),
         },

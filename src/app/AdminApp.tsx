@@ -9,7 +9,12 @@ import { NewAccountPage } from '../pages/admin/NewAccountPage'
 import { NewEquipmentPage } from '../pages/admin/NewEquipmentPage'
 import { AccessStoragePage } from '../pages/admin/AccessStoragePage'
 import { CloseBookingPage } from '../pages/admin/CloseBookingPage'
-import { overviewRequests, type OverviewRequest } from '../features/lab-overview/overviewMocks'
+import type { OverviewRequest } from '../features/lab-overview/overviewMocks'
+import { decideStaffRequest, type StaffDecision } from '../features/requests/model/staffRequest'
+import { StaffQueuePage, staffRequestsHref } from '../pages/admin/requests/StaffQueuePage'
+import { StaffRequestPage } from '../pages/admin/requests/StaffRequestPage'
+import { RejectRequestPage } from '../pages/admin/requests/RejectRequestPage'
+import { AdminBackLink } from '../pages/admin/ui/AdminBackLink'
 import { BookingSettingsPage } from '../pages/admin/BookingSettingsPage'
 import {
   canCloseBooking,
@@ -23,6 +28,7 @@ import './styles/admin.css'
 
 const titles: Record<AdminSection, string> = {
   overview: 'Обзор лаборатории',
+  requests: 'Заявки',
   catalog: 'Каталог',
   storage: 'Места хранения',
   users: 'Пользователи',
@@ -35,6 +41,9 @@ const newEquipmentRoute = '#/admin/equipment/new'
 const newAccountRoute = '#/admin/users/new'
 
 function getAdminSection(route: string): AdminSection {
+  if (route === staffRequestsHref || route.startsWith(`${staffRequestsHref}/`)) {
+    return 'requests'
+  }
   if (
     route.startsWith(equipmentPath) ||
     route === '#/admin/catalog' ||
@@ -64,6 +73,9 @@ function updateList<T extends { id: string }>(items: T[], item: T) {
 }
 
 export function AdminApp({
+  role,
+  requests,
+  onSaveRequests,
   onLogout,
   maxBookingDays,
   onSaveBookingDays,
@@ -72,6 +84,9 @@ export function AdminApp({
   locations,
   setLocations,
 }: {
+  role: 'admin' | 'curator'
+  requests: OverviewRequest[]
+  onSaveRequests: (requests: OverviewRequest[]) => void
   onLogout: () => void
   maxBookingDays: number
   onSaveBookingDays: (days: number) => void
@@ -81,10 +96,11 @@ export function AdminApp({
   setLocations: Dispatch<SetStateAction<StorageLocation[]>>
 }) {
   const [route, setRoute] = useState(() => window.location.hash)
-  const [requests, setRequests] = useState(overviewRequests)
   const [accounts, setAccounts] = useState(accountMocks)
   const [notice, setNotice] = useState<{ route: string; message: string } | null>(null)
-  const section = getAdminSection(route)
+  const section = role === 'curator' ? 'requests' : getAdminSection(route)
+  const requestRoute = route.match(/^#\/staff\/requests\/(\d+)(\/reject)?$/)
+  const staffRequest = requestRoute && requests.find((entry) => entry.id === requestRoute[1])
   const isEquipment = route.startsWith(equipmentPath)
   const isClosingBooking = isEquipment && route.endsWith('/close-booking')
   const itemRoute = isClosingBooking ? route.slice(0, -'/close-booking'.length) : route
@@ -92,13 +108,17 @@ export function AdminApp({
     ? inventory.find((entry) => equipmentPath + encodeURIComponent(entry.id) === itemRoute)
     : undefined
   let title = titles[section]
-  if (isEquipment) {
+  if (section === 'requests' && requestRoute) {
+    title = staffRequest
+      ? `${requestRoute[2] ? 'Отклонить заявку' : 'Заявка'} № ${staffRequest.id}`
+      : 'Заявка не найдена'
+  } else if (role === 'admin' && isEquipment) {
     title = isClosingBooking
       ? 'Закрыть оборудование для брони'
       : (item?.name ?? 'Оборудование не найдено')
-  } else if (route === newEquipmentRoute) {
+  } else if (role === 'admin' && route === newEquipmentRoute) {
     title = 'Новое оборудование'
-  } else if (route === newAccountRoute) {
+  } else if (role === 'admin' && route === newAccountRoute) {
     title = 'Новая учётная запись'
   }
 
@@ -198,12 +218,29 @@ export function AdminApp({
     id: string,
     ownerApproval: NonNullable<OverviewRequest['ownerApproval']>,
   ) {
-    setRequests((items) =>
-      items.map((request) => (request.id === id ? { ...request, ownerApproval } : request)),
+    onSaveRequests(
+      requests.map((request) => (request.id === id ? { ...request, ownerApproval } : request)),
     )
     showNotice(
       ownerApproval === 'confirmed' ? 'Согласие владельца отмечено.' : 'Согласование отложено.',
     )
+  }
+
+  function decide(id: string, decision: StaffDecision) {
+    const result = decideStaffRequest(requests, inventory, id, decision, new Date().toISOString())
+    if ('error' in result) {
+      return result.error
+    }
+    const notices: Record<StaffDecision['type'], string> = {
+      approve: 'Заявка одобрена.',
+      reject: 'Заявка отклонена. Причина сохранена.',
+      cancel: 'Заявка отменена.',
+      approve_extension: 'Продление одобрено.',
+      reject_extension: 'Продление отклонено.',
+    }
+    onSaveRequests(result.requests)
+    showNotice(notices[decision.type], `${staffRequestsHref}/${id}`)
+    return undefined
   }
 
   const editor = { inventory, locations, onSave: saveItem }
@@ -214,7 +251,46 @@ export function AdminApp({
       requests={requests}
     />
   )
-  if (route === newEquipmentRoute) {
+  if (section === 'requests') {
+    if (staffRequest) {
+      page = requestRoute?.[2] ? (
+        <RejectRequestPage
+          key={staffRequest.id}
+          request={staffRequest}
+          inventory={inventory}
+          onReject={(reason) => decide(staffRequest.id, { type: 'reject', reason })}
+        />
+      ) : (
+        <StaffRequestPage
+          key={staffRequest.id}
+          request={staffRequest}
+          requests={requests}
+          inventory={inventory}
+          locations={locations}
+          onDecision={decide}
+        />
+      )
+    } else if (requestRoute) {
+      page = (
+        <>
+          <AdminBackLink
+            href={staffRequestsHref}
+            label="Все заявки"
+          />
+          <div className="admin-empty">
+            <h1>Заявка не найдена</h1>
+          </div>
+        </>
+      )
+    } else {
+      page = (
+        <StaffQueuePage
+          requests={requests}
+          inventory={inventory}
+        />
+      )
+    }
+  } else if (route === newEquipmentRoute) {
     page = <NewEquipmentPage {...editor} />
   } else if (route === newAccountRoute) {
     page = (
@@ -288,6 +364,7 @@ export function AdminApp({
   return (
     <AdminLayout
       page={section}
+      role={role}
       onLogout={onLogout}
       requests={requests}
     >

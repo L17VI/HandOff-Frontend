@@ -1,3 +1,4 @@
+import type { DateRange } from './availability'
 import epsonImage from '../../../shared/assets/images/projector-epson.svg'
 import cableImage from '../../../shared/assets/images/hdmi-cable.svg'
 import optomaImage from '../../../shared/assets/images/projector-optoma.svg'
@@ -24,6 +25,7 @@ export interface Equipment {
   image: string
   conditionLabel?: string
   ownerLabel?: string
+  reservedRanges?: DateRange[]
 }
 export const statusLabels: Record<EquipmentStatus, string> = {
   available: 'Свободно',

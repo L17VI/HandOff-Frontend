@@ -1,4 +1,12 @@
-import { useEffect, useState } from 'react'
+import { staffOnlyRequests } from './features/lab-overview/overviewMocks'
+import {
+  isReserved,
+  toStaffRequest,
+  type StaffRequest,
+} from './features/requests/model/staffRequest'
+import { requestMocks } from './features/requests/mocks/requests'
+import type { StudentRequest } from './features/requests'
+import { useEffect, useState, type Dispatch, type SetStateAction } from 'react'
 import { StudentLayout } from './app/layouts/StudentLayout'
 import { CatalogPage } from './pages/student/catalog/CatalogPage'
 import { EquipmentPage } from './pages/student/equipment/EquipmentPage'
@@ -33,9 +41,34 @@ function App() {
   const [inventory, setInventory] = useState(inventoryMocks)
   const [locations, setLocations] = useState(storageMocks)
 
-  if (role === 'admin') {
+  const [studentRequests, setStudentRequests] = useState(requestMocks)
+  const [otherRequests, setOtherRequests] = useState(staffOnlyRequests)
+  const staffRequests = [
+    ...studentRequests.map((request) => toStaffRequest(request, currentUserMock.name)),
+    ...otherRequests,
+  ]
+
+  function saveStaffRequests(next: StaffRequest[]) {
+    const studentIds = new Set(studentRequests.map(({ id }) => id))
+    setOtherRequests(next.filter(({ id }) => !studentIds.has(id)))
+    setStudentRequests((current) =>
+      current.map((request) => {
+        const updated = next.find(({ id }) => id === request.id)
+        if (!updated || updated.status === 'dispute') {
+          return request
+        }
+        const { status, range, history, extension, rejectionReason, ownerApproval } = updated
+        return { ...request, status, range, history, extension, rejectionReason, ownerApproval }
+      }),
+    )
+  }
+
+  if (role === 'admin' || role === 'curator') {
     return (
       <AdminApp
+        role={role}
+        requests={staffRequests}
+        onSaveRequests={saveStaffRequests}
         onLogout={signOut}
         maxBookingDays={maxBookingDays}
         onSaveBookingDays={setMaxBookingDays}
@@ -51,7 +84,15 @@ function App() {
     <StudentApp
       onLogout={signOut}
       maxBookingDays={maxBookingDays}
-      equipment={getStudentEquipment(inventory, locations)}
+      equipment={getStudentEquipment(inventory, locations).map((item) => ({
+        ...item,
+        reservedRanges: staffRequests
+          .filter((request) => isReserved(request) && request.equipmentIds.includes(item.id))
+          .map(({ range }) => range),
+      }))}
+      studentRequests={studentRequests}
+      setStudentRequests={setStudentRequests}
+      lastRequestId={Math.max(0, ...staffRequests.map(({ id }) => Number(id)))}
     />
   ) : (
     <LoginPage onSignIn={signIn} />
@@ -62,14 +103,20 @@ function StudentApp({
   onLogout,
   maxBookingDays,
   equipment,
+  studentRequests,
+  setStudentRequests,
+  lastRequestId,
 }: {
   onLogout: () => void
   maxBookingDays: number
   equipment: Equipment[]
+  studentRequests: StudentRequest[]
+  setStudentRequests: Dispatch<SetStateAction<StudentRequest[]>>
+  lastRequestId: number
 }) {
   const [route, setRoute] = useState(() => window.location.hash)
   const { draft, setDraft, requests, addEquipment, removeEquipment, submitRequest, actOnRequest } =
-    useRequests(maxBookingDays, equipment)
+    useRequests(maxBookingDays, equipment, studentRequests, setStudentRequests, lastRequestId)
   const { notifications, markRead, markAllRead } = useNotifications(requests)
   const notificationItems = getNotificationItems(notifications, requests)
   const routePath = route.split('?')[0]

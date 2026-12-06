@@ -1,13 +1,17 @@
-import { useState } from 'react'
+import { useState, type Dispatch, type SetStateAction } from 'react'
 import type { DateRange, Equipment } from '../../equipment'
 import { createEmptyDraft, type RequestAction, type StudentRequest } from './draft'
 import { applyRequestAction } from './actions'
 import { validateRequest } from './validation'
-import { requestMocks } from '../mocks/requests'
 
-export function useRequests(maxBookingDays: number, equipment: Equipment[]) {
+export function useRequests(
+  maxBookingDays: number,
+  equipment: Equipment[],
+  requests: StudentRequest[],
+  setRequests: Dispatch<SetStateAction<StudentRequest[]>>,
+  lastRequestId: number,
+) {
   const [draft, setDraft] = useState(createEmptyDraft)
-  const [requests, setRequests] = useState<StudentRequest[]>(() => [...requestMocks])
 
   function addEquipment(equipmentId: string, range: DateRange) {
     setDraft((current) => ({
@@ -31,7 +35,7 @@ export function useRequests(maxBookingDays: number, equipment: Equipment[]) {
     if (Object.keys(errors).length) {
       return errors
     }
-    const nextId = Math.max(0, ...requests.map((request) => Number(request.id))) + 1
+    const nextId = lastRequestId + 1
     const request: StudentRequest = {
       ...draft,
       equipmentIds: [...draft.equipmentIds],

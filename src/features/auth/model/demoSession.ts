@@ -7,7 +7,7 @@ const sessionKey = 'handoff:demo-session'
 function readDemoSession() {
   try {
     const role = sessionStorage.getItem(sessionKey)
-    return role === 'student' || role === 'admin' ? role : null
+    return role === 'student' || role === 'admin' || role === 'curator' ? role : null
   } catch {
     return null
   }
@@ -17,16 +17,13 @@ export function useDemoSession() {
   const [role, setRole] = useState(readDemoSession)
 
   function signIn(role: DemoRole) {
-    if (role === 'curator') {
-      return
-    }
-
     try {
       sessionStorage.setItem(sessionKey, role)
     } catch {
       // При недоступном хранилище демосеанс работает до обновления страницы.
     }
-    window.location.hash = role === 'admin' ? '/admin' : '/'
+    window.location.hash =
+      role === 'admin' ? '/admin' : role === 'curator' ? '/staff/requests' : '/'
     setRole(role)
   }
 

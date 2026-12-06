@@ -1,3 +1,4 @@
+import { requestStatusLabels } from '../../features/requests'
 import type { FormEvent } from 'react'
 import { canCloseBooking, type InventoryItem } from '../../features/equipment/model/inventory'
 import type { OverviewRequest } from '../../features/lab-overview/overviewMocks'
@@ -55,7 +56,9 @@ function ClosureForm({
   onCloseBooking: (item: InventoryItem, reason: string) => void
 }) {
   const active = requests.filter(
-    (request) => request.equipmentId === item.id && request.status !== 'dispute',
+    (request) =>
+      request.equipmentIds.includes(item.id) &&
+      ['pending', 'approved', 'issued', 'return_pending'].includes(request.status),
   )
 
   function save(event: FormEvent<HTMLFormElement>) {
@@ -112,7 +115,9 @@ function ClosureForm({
                   {active.map((request) => (
                     <li key={request.id}>
                       № {request.id}, {request.requester},{' '}
-                      {request.status === 'issued' ? 'выдано' : 'на рассмотрении'}
+                      {request.status === 'dispute'
+                        ? 'Спор по возврату'
+                        : requestStatusLabels[request.status]}
                     </li>
                   ))}
                 </ul>

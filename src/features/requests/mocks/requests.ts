@@ -10,13 +10,20 @@ export const requestMocks: StudentRequest[] = [
     eventId: 'light',
     location: 'Мастерская цифрового искусства',
     comment: 'Для показа видео на монтаже и выставке.',
-    history: [{ kind: 'submitted', at: '2026-11-14T16:42:00+10:00' }],
+    history: [
+      {
+        kind: 'overlap_found',
+        at: '2026-11-15T10:14:00+10:00',
+        note: 'Две заявки на один проектор.',
+      },
+      { kind: 'submitted', at: '2026-11-14T16:42:00+10:00' },
+    ],
   },
   {
     id: '041',
     status: 'approved',
     equipmentIds: ['035', '028'],
-    range: { start: '2026-11-18', end: '2026-11-20' },
+    range: { start: '2026-11-25', end: '2026-11-26' },
     eventId: 'defence',
     location: 'Аудитория для защиты',
     comment: '',

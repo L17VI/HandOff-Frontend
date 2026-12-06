@@ -3,15 +3,28 @@ import { Icon, type IconName } from '../../shared/ui/Icon'
 import { Modal } from '../../shared/ui/Modal'
 import type { OverviewRequest } from '../../features/lab-overview/overviewMocks'
 
-export type AdminSection = 'overview' | 'catalog' | 'storage' | 'users' | 'settings' | 'management'
+export type AdminSection =
+  'overview' | 'catalog' | 'storage' | 'users' | 'settings' | 'management' | 'requests'
 
-const sections: { label: string; icon: IconName; page?: AdminSection; href?: string }[] = [
+const sections: {
+  label: string
+  icon: IconName
+  page?: AdminSection
+  href?: string
+  forCurator?: boolean
+}[] = [
   { label: 'Обзор', icon: 'dashboard', page: 'overview', href: '#/admin' },
-  { label: 'Заявки', icon: 'clipboard' },
-  { label: 'Выдача и возврат', icon: 'return' },
+  {
+    label: 'Заявки',
+    icon: 'clipboard',
+    page: 'requests',
+    href: '#/staff/requests',
+    forCurator: true,
+  },
+  { label: 'Выдача и возврат', icon: 'return', forCurator: true },
   { label: 'Каталог', icon: 'box', page: 'catalog', href: '#/admin/catalog' },
   { label: 'Места хранения', icon: 'pin', page: 'storage', href: '#/admin/storage' },
-  { label: 'Мероприятия', icon: 'calendar' },
+  { label: 'Мероприятия', icon: 'calendar', forCurator: true },
   { label: 'Пользователи', icon: 'user', page: 'users', href: '#/admin/users' },
   { label: 'Доступ и хранение', icon: 'shield', page: 'management', href: '#/admin/management' },
   { label: 'Настройки', icon: 'sliders', page: 'settings', href: '#/admin/settings' },
@@ -19,15 +32,19 @@ const sections: { label: string; icon: IconName; page?: AdminSection; href?: str
 
 export function AdminLayout({
   page,
+  role,
   onLogout,
   requests,
   children,
 }: {
   page: AdminSection
+  role: 'admin' | 'curator'
   onLogout: () => void
   requests: OverviewRequest[]
   children: ReactNode
 }) {
+  const curator = role === 'curator'
+  const visibleSections = curator ? sections.filter((section) => section.forCurator) : sections
   const newRequests = requests.filter((request) => request.status === 'pending')
 
   return (
@@ -45,7 +62,7 @@ export function AdminLayout({
       <aside className="admin-sidebar">
         <a
           className="admin-brand"
-          href="#/admin"
+          href={curator ? '#/staff/requests' : '#/admin'}
         >
           <Icon name="box" /> handoff
         </a>
@@ -58,7 +75,7 @@ export function AdminLayout({
           className="admin-nav"
           aria-label="Управление лабораторией"
         >
-          {sections.map((section) =>
+          {visibleSections.map((section) =>
             section.href ? (
               <a
                 key={section.label}
@@ -80,8 +97,8 @@ export function AdminLayout({
         </nav>
         <div className="admin-account">
           <div>
-            <strong>Влада Сергеевна</strong>
-            <small>Администратор</small>
+            <strong>{curator ? 'Екатерина Волкова' : 'Влада Сергеевна'}</strong>
+            <small>{curator ? 'Куратор' : 'Администратор'}</small>
           </div>
           <button
             type="button"
@@ -95,17 +112,24 @@ export function AdminLayout({
       </aside>
 
       <header className="admin-topbar">
-        <span>Управление лабораторией</span>
+        <span>{curator ? 'Рабочее место куратора' : 'Управление лабораторией'}</span>
         <Modal
           title="Уведомления"
           trigger={<Icon name="bell" />}
           triggerClassName="admin-icon-button"
           triggerLabel="Уведомления"
         >
+          {newRequests.length === 0 && <p>Пока нет новых заявок.</p>}
           <ul className="admin-dialog-list">
             {newRequests.map((request) => (
               <li key={request.id}>
-                <strong>Новая заявка № {request.id}</strong>
+                <a
+                  className="admin-item-link font-semibold"
+                  href={`#/staff/requests/${request.id}`}
+                  onClick={(event) => event.currentTarget.closest('dialog')?.close()}
+                >
+                  Новая заявка № {request.id}
+                </a>
                 <span>{request.requester}</span>
               </li>
             ))}

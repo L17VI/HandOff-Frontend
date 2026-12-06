@@ -230,6 +230,12 @@ export function RequestDetailPage({
               </div>
             </section>
           )}
+          {request.rejectionReason && (
+            <section className="request-panel">
+              <h2>Причина отказа</h2>
+              <p>{request.rejectionReason}</p>
+            </section>
+          )}
           {request.returnReport && (
             <section className="request-panel return-report-panel">
               <h2>Ваша отметка возврата</h2>
