@@ -1,7 +1,5 @@
 import type { ReactNode } from 'react'
 import { Icon, type IconName } from '../../shared/ui/Icon'
-import { Modal } from '../../shared/ui/Modal'
-import type { OverviewRequest } from '../../features/lab-overview/overviewMocks'
 
 export type AdminSection =
   | 'overview'
@@ -13,6 +11,7 @@ export type AdminSection =
   | 'requests'
   | 'returns'
   | 'events'
+  | 'notifications'
 
 const sections: {
   label: string
@@ -54,18 +53,18 @@ export function AdminLayout({
   page,
   role,
   onLogout,
-  requests,
+  unreadCount,
   children,
 }: {
   page: AdminSection
   role: 'admin' | 'curator'
   onLogout: () => void
-  requests: OverviewRequest[]
+  unreadCount: number
   children: ReactNode
 }) {
   const curator = role === 'curator'
   const visibleSections = curator ? sections.filter((section) => section.forCurator) : sections
-  const newRequests = requests.filter((request) => request.status === 'pending')
+  const activeSection = page === 'notifications' ? 'requests' : page
 
   return (
     <div className="admin-shell">
@@ -100,7 +99,7 @@ export function AdminLayout({
               <a
                 key={section.label}
                 href={section.href}
-                aria-current={page === section.page ? 'page' : undefined}
+                aria-current={activeSection === section.page ? 'page' : undefined}
               >
                 <Icon name={section.icon} /> {section.label}
               </a>
@@ -133,28 +132,17 @@ export function AdminLayout({
 
       <header className="admin-topbar">
         <span>{curator ? 'Рабочее место куратора' : 'Управление лабораторией'}</span>
-        <Modal
-          title="Уведомления"
-          trigger={<Icon name="bell" />}
-          triggerClassName="admin-icon-button"
-          triggerLabel="Уведомления"
+        <a
+          className="admin-icon-button staff-notification-link"
+          href="#/staff/notifications"
+          aria-current={page === 'notifications' ? 'page' : undefined}
+          aria-label={unreadCount ? `Уведомления, непрочитанных: ${unreadCount}` : 'Уведомления'}
         >
-          {newRequests.length === 0 && <p>Пока нет новых заявок.</p>}
-          <ul className="admin-dialog-list">
-            {newRequests.map((request) => (
-              <li key={request.id}>
-                <a
-                  className="admin-item-link font-semibold"
-                  href={`#/staff/requests/${request.id}`}
-                  onClick={(event) => event.currentTarget.closest('dialog')?.close()}
-                >
-                  Новая заявка № {request.id}
-                </a>
-                <span>{request.requester}</span>
-              </li>
-            ))}
-          </ul>
-        </Modal>
+          <Icon name="bell" />
+          {unreadCount > 0 && (
+            <span aria-hidden="true">{unreadCount > 99 ? '99+' : unreadCount}</span>
+          )}
+        </a>
       </header>
 
       <main

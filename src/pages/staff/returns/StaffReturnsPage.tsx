@@ -165,6 +165,7 @@ export function StaffReturnsPage({
           headings={['Оборудование', 'У кого', 'Заявка', 'Вернуть до', 'Статус']}
         >
           {visible.map(({ item, id, request, status, statusLabel }) => {
+            const extension = request.status === 'issued' && request.extension
             const review = needsReturnReview(request) || request.status === 'returned'
             const issue = request.returnInspection?.items[id]
             const notReported =
@@ -233,8 +234,8 @@ export function StaffReturnsPage({
                 <td role="cell">
                   <a
                     className="admin-card-link admin-row-action"
-                    href={`${review ? staffReturnsHref : staffRequestsHref}/${request.id}`}
-                    aria-label={`${review ? 'Открыть возврат' : 'Открыть заявку'} № ${request.id}, инв. № ${id}`}
+                    href={`${review ? staffReturnsHref : staffRequestsHref}/${request.id}${extension ? '/extension' : ''}`}
+                    aria-label={`${review ? 'Открыть возврат' : extension ? 'Рассмотреть продление' : 'Открыть заявку'} № ${request.id}, инв. № ${id}`}
                   >
                     {needsReturnReview(request)
                       ? 'Проверить'

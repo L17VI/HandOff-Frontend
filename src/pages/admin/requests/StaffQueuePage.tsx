@@ -272,7 +272,7 @@ export function StaffQueuePage({
               <td role="cell">
                 <a
                   className="admin-card-link admin-row-action"
-                  href={`${staffRequestsHref}/${request.id}`}
+                  href={`${staffRequestsHref}/${request.id}${view === 'extensions' ? '/extension' : ''}`}
                   aria-label={`Открыть заявку № ${request.id}`}
                 >
                   Открыть

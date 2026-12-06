@@ -1,3 +1,6 @@
+import { getStaffNotifications } from '../features/notifications/model/staffNotifications'
+import { StaffNotificationsPage } from '../pages/staff/notifications/StaffNotificationsPage'
+import { StaffExtensionPage } from '../pages/staff/requests/StaffExtensionPage'
 import { useLabEvents, type LabEvent } from '../features/events'
 import { StaffReturnsPage } from '../pages/staff/returns/StaffReturnsPage'
 import { ReturnReviewPage, staffReturnsHref } from '../pages/staff/returns/ReturnReviewPage'
@@ -35,6 +38,7 @@ import './styles/admin.css'
 const titles: Record<AdminSection, string> = {
   overview: 'Обзор лаборатории',
   requests: 'Заявки',
+  notifications: 'Уведомления',
   returns: 'Выдача и возврат',
   events: 'Мероприятия',
   catalog: 'Каталог',
@@ -49,6 +53,9 @@ const newEquipmentRoute = '#/admin/equipment/new'
 const newAccountRoute = '#/admin/users/new'
 
 function getAdminSection(route: string): AdminSection {
+  if (route === '#/staff/notifications') {
+    return 'notifications'
+  }
   if (route === staffReturnsHref || route.startsWith(`${staffReturnsHref}/`)) {
     return 'returns'
   }
@@ -114,10 +121,13 @@ export function AdminApp({
   const [route, setRoute] = useState(() => window.location.hash)
   const [accounts, setAccounts] = useState(accountMocks)
   const [notice, setNotice] = useState<{ route: string; message: string } | null>(null)
+  const [readNotificationIds, setReadNotificationIds] = useState<Set<string>>(() => new Set())
+  const notifications = getStaffNotifications(requests)
+  const unreadCount = notifications.filter(({ id }) => !readNotificationIds.has(id)).length
   const events = useLabEvents()
   const routeSection = getAdminSection(route)
   const section =
-    role === 'curator' && !['requests', 'returns', 'events'].includes(routeSection)
+    role === 'curator' && !['requests', 'returns', 'events', 'notifications'].includes(routeSection)
       ? 'requests'
       : routeSection
   const returnId = route.startsWith(`${staffReturnsHref}/`)
@@ -130,7 +140,7 @@ export function AdminApp({
     ? route.slice(staffEventsHref.length + 1)
     : ''
   const labEvent = events.find((entry) => entry.id === eventId)
-  const requestRoute = route.match(/^#\/staff\/requests\/(\d+)(\/reject)?$/)
+  const requestRoute = route.match(/^#\/staff\/requests\/(\d+)(?:\/(reject|extension))?$/)
   const staffRequest = requestRoute && requests.find((entry) => entry.id === requestRoute[1])
   const isEquipment = route.startsWith(equipmentPath)
   const isClosingBooking = isEquipment && route.endsWith('/close-booking')
@@ -138,10 +148,11 @@ export function AdminApp({
   const item = isEquipment
     ? inventory.find((entry) => equipmentPath + encodeURIComponent(entry.id) === itemRoute)
     : undefined
+  const requestAction = requestRoute?.[2]
   let title = titles[section]
   if (section === 'requests' && requestRoute) {
     title = staffRequest
-      ? `${requestRoute[2] ? 'Отклонить заявку' : 'Заявка'} № ${staffRequest.id}`
+      ? `${requestAction === 'reject' ? 'Отклонить заявку' : requestAction === 'extension' ? 'Продление заявки' : 'Заявка'} № ${staffRequest.id}`
       : 'Заявка не найдена'
   } else if (section === 'returns' && returnId) {
     title = returnRequest ? `Возврат по заявке № ${returnId}` : 'Возврат не найден'
@@ -298,25 +309,43 @@ export function AdminApp({
       requests={requests}
     />
   )
-  if (section === 'requests') {
+  if (section === 'notifications') {
+    page = (
+      <StaffNotificationsPage
+        notifications={notifications}
+        inventory={inventory}
+        readIds={readNotificationIds}
+        onRead={(ids) => setReadNotificationIds((current) => new Set([...current, ...ids]))}
+      />
+    )
+  } else if (section === 'requests') {
     if (staffRequest) {
-      page = requestRoute?.[2] ? (
-        <RejectRequestPage
-          key={staffRequest.id}
-          request={staffRequest}
-          inventory={inventory}
-          onReject={(reason) => decide(staffRequest.id, { type: 'reject', reason })}
-        />
-      ) : (
-        <StaffRequestPage
-          key={staffRequest.id}
-          request={staffRequest}
-          requests={requests}
-          inventory={inventory}
-          locations={locations}
-          onDecision={decide}
-        />
-      )
+      page =
+        requestAction === 'extension' ? (
+          <StaffExtensionPage
+            key={staffRequest.id}
+            request={staffRequest}
+            requests={requests}
+            inventory={inventory}
+            onDecision={decide}
+          />
+        ) : requestAction === 'reject' ? (
+          <RejectRequestPage
+            key={staffRequest.id}
+            request={staffRequest}
+            inventory={inventory}
+            onReject={(reason) => decide(staffRequest.id, { type: 'reject', reason })}
+          />
+        ) : (
+          <StaffRequestPage
+            key={staffRequest.id}
+            request={staffRequest}
+            requests={requests}
+            inventory={inventory}
+            locations={locations}
+            onDecision={decide}
+          />
+        )
     } else if (requestRoute) {
       page = (
         <>
@@ -457,7 +486,7 @@ export function AdminApp({
       page={section}
       role={role}
       onLogout={onLogout}
-      requests={requests}
+      unreadCount={unreadCount}
     >
       {page}
       <p

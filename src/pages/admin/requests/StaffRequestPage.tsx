@@ -180,9 +180,7 @@ function RequestDecision({
   const pendingExtension = request.status === 'issued' ? request.extension : undefined
   const approvalError = awaitingDecision
     ? getDecisionError(selected, requests, inventory, { type: 'approve' })
-    : pendingExtension
-      ? getDecisionError(request, requests, inventory, { type: 'approve_extension' })
-      : undefined
+    : undefined
   const affected = awaitingDecision ? getPendingConflicts(selected, requests) : []
 
   function act(id: string, decision: StaffDecision) {
@@ -284,23 +282,12 @@ function RequestDecision({
           </button>
         )}
         {pendingExtension && (
-          <>
-            <button
-              type="button"
-              className="admin-primary"
-              disabled={Boolean(approvalError)}
-              onClick={() => act(request.id, { type: 'approve_extension' })}
-            >
-              Одобрить продление
-            </button>
-            <button
-              type="button"
-              className="admin-secondary"
-              onClick={() => act(request.id, { type: 'reject_extension' })}
-            >
-              Отклонить продление
-            </button>
-          </>
+          <a
+            className="admin-primary"
+            href={`${staffRequestsHref}/${request.id}/extension`}
+          >
+            Рассмотреть продление
+          </a>
         )}
         {canReject && (
           <>

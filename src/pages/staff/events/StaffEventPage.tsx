@@ -146,7 +146,9 @@ export function NewStaffEventPage({ onSave }: { onSave: (event: LabEvent) => voi
           className="admin-panel admin-page-form"
           onSubmit={submit}
           onChange={() => setError('')}
+          aria-labelledby="event-main-fields"
         >
+          <h2 id="event-main-fields">Основное</h2>
           <label>
             Название{' '}
             <input
@@ -154,6 +156,7 @@ export function NewStaffEventPage({ onSave }: { onSave: (event: LabEvent) => voi
               ref={nameInput}
               required
               maxLength={120}
+              placeholder="Например, выставка «Монтаж»"
             />
           </label>
           <div className="staff-event-dates">
@@ -178,20 +181,24 @@ export function NewStaffEventPage({ onSave }: { onSave: (event: LabEvent) => voi
             </label>
           </div>
           <label>
-            Площадка{' '}
-            <input
-              name="venue"
-              ref={venueInput}
-              required
-              maxLength={120}
-            />
-          </label>
-          <label>
             Тип мероприятия
             <AdminSelect name="kind">
-              <option value="internal">Внутреннее</option>
-              <option value="external">Внешнее</option>
+              <option value="internal">Внутреннее мероприятие</option>
+              <option value="external">Внешнее мероприятие</option>
             </AdminSelect>
+          </label>
+          <label>
+            Площадка
+            <span className="staff-event-venue">
+              <Icon name="pin" />
+              <input
+                name="venue"
+                ref={venueInput}
+                required
+                maxLength={120}
+                placeholder="Например, Артэтаж"
+              />
+            </span>
           </label>
           {error && (
             <p

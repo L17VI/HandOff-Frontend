@@ -27,6 +27,10 @@ const dateFormat = new Intl.DateTimeFormat('ru', {
   timeZone: 'Asia/Vladivostok',
 })
 
+export function formatNotificationDate(at: string) {
+  return dateFormat.format(new Date(at))
+}
+
 function getNotificationContent({ kind, note }: LabNotification, request: StudentRequest) {
   switch (kind) {
     case 'approved':
@@ -50,7 +54,7 @@ function getNotificationContent({ kind, note }: LabNotification, request: Studen
     case 'extension_rejected':
       return {
         title: `Продление заявки № ${request.id} отклонили`,
-        description: 'Прежний срок возврата сохраняется.',
+        description: note ?? 'Прежний срок возврата сохраняется.',
       }
     case 'returned':
       return {
@@ -85,7 +89,7 @@ export function getNotificationItems(
           ...notification,
           ...getNotificationContent(notification, request),
           icon: icons[notification.kind],
-          dateLabel: dateFormat.format(new Date(notification.at)),
+          dateLabel: formatNotificationDate(notification.at),
         },
       ]
     })

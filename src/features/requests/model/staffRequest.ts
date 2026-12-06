@@ -1,3 +1,4 @@
+import { addDays } from '../../equipment/model/availability'
 import { formatPeriod, type DateRange } from '../../equipment'
 import { eventMocks, type LabEvent } from '../../events'
 import { isBookingClosed, type InventoryItem } from '../../equipment/model/inventory'
@@ -19,7 +20,8 @@ export const staffTaskLabels: Record<StaffRequest['task'], string> = {
 }
 
 export type StaffDecision =
-  | { type: 'approve' | 'cancel' | 'approve_extension' | 'reject_extension' }
+  | { type: 'approve' | 'cancel' | 'approve_extension' }
+  | { type: 'reject_extension'; reason: string }
   | { type: 'reject'; reason: string }
 
 export function toStaffRequest(request: StudentRequest, requester: string): StaffRequest {
@@ -116,7 +118,17 @@ export function getDecisionError(
   }
 
   if (decision.type === 'reject_extension') {
-    return undefined
+    const reason = decision.reason.trim()
+    return !reason || reason.length > 500
+      ? 'Укажите причину отказа, не больше 500 символов.'
+      : undefined
+  }
+  if (
+    decision.type === 'approve_extension' &&
+    request.extension &&
+    request.extension.requestedEnd <= request.range.end
+  ) {
+    return 'Новая дата возврата должна быть позже текущего срока.'
   }
 
   if (
@@ -144,7 +156,7 @@ export function getDecisionError(
   }
   const range =
     decision.type === 'approve_extension' && request.extension
-      ? { start: request.range.end, end: request.extension.requestedEnd }
+      ? { start: addDays(request.range.end, 1), end: request.extension.requestedEnd }
       : request.range
   if (
     requests.some(
@@ -222,7 +234,12 @@ export function decideStaffRequest(
           )
         }
         case 'reject_extension':
-          return withHistory(entry, { extension: undefined }, 'extension_rejected')
+          return withHistory(
+            entry,
+            { extension: undefined },
+            'extension_rejected',
+            decision.reason.trim(),
+          )
       }
     }),
   }
