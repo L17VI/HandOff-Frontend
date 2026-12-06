@@ -38,26 +38,35 @@ function RequestSummary({
   inventory: InventoryItem[]
 }) {
   return (
-    <>
-      <strong>
-        № {request.id} · {equipmentName(request, inventory)}
-      </strong>
-      <span>
-        {request.requester} · {formatPeriod(request.range)}
-      </span>
-      <a
-        className="admin-item-link"
-        href={`#/staff/${request.status === 'dispute' ? 'returns' : 'requests'}/${request.id}`}
-      >
-        Открыть заявку
-      </a>
-      {request.note && <span>{request.note}</span>}
-      {request.ownerApproval && (
+    <a
+      className="admin-request-card-link"
+      href={`#/staff/${request.status === 'dispute' ? 'returns' : 'requests'}/${request.id}`}
+      aria-label={`Открыть заявку № ${request.id}, ${request.requester}`}
+    >
+      <div className="admin-request-card-copy">
+        <strong>
+          № {request.id} / {equipmentName(request, inventory)}
+        </strong>
         <span>
-          {request.ownerApproval === 'confirmed' ? 'Владелец согласовал' : 'Согласование отложено'}
+          {request.requester} / {formatPeriod(request.range)}
         </span>
-      )}
-    </>
+        {request.note && <span>{request.note}</span>}
+        {request.ownerApproval && (
+          <span>
+            {request.ownerApproval === 'confirmed'
+              ? 'Владелец согласовал'
+              : 'Согласование отложено'}
+          </span>
+        )}
+        <span className="admin-request-card-action">Открыть заявку</span>
+      </div>
+      <span
+        className="admin-request-card-arrow"
+        aria-hidden="true"
+      >
+        <Icon name="arrow" />
+      </span>
+    </a>
   )
 }
 
@@ -191,7 +200,7 @@ export function LabOverviewPage({
                             >
                               Открыть заявку
                             </a>
-                            {request.note && ` · ${request.note}`}
+                            {request.note && ` / ${request.note}`}
                           </small>
                         </div>
                       </div>
