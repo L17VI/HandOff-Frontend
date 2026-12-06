@@ -31,6 +31,17 @@ export function EquipmentPage({
   const sameRange = bookingRange.start === range.start && bookingRange.end === range.end
   const inDraft = (id: string) => draftIds.includes(id) && sameRange
   const added = inDraft(item.id)
+  const accessoryAdded = Boolean(recommended && inDraft(recommended.id))
+  const accessoryHint =
+    !recommended || accessoryAdded
+      ? ''
+      : !range.start || !range.end
+        ? 'Выберите даты получения и возврата, чтобы добавить кабель.'
+        : !available
+          ? 'Сначала выберите даты, когда проектор свободен.'
+          : !isRangeAvailable(recommended, range)
+            ? 'Кабель недоступен на выбранные даты.'
+            : ''
   const availabilityLabel =
     item.status === 'closed'
       ? 'Закрыто для брони'
@@ -40,7 +51,7 @@ export function EquipmentPage({
           ? 'Выберите дату возврата'
           : available
             ? 'Свободно на эти даты'
-            : 'Занято на эти даты'
+            : 'На эти даты недоступно'
   const specs = [
     ['Разъёмы', item.description],
     ['Состояние', item.conditionLabel ?? 'Рабочее'],
@@ -92,13 +103,15 @@ export function EquipmentPage({
             className="detail-panel availability-panel"
             aria-labelledby="availability-title"
           >
-            <span
-              className={`availability-badge ${available ? 'is-available' : 'is-unavailable'}`}
-              role="status"
-            >
-              {availabilityLabel}
-            </span>
-            <h2 id="availability-title">Доступность</h2>
+            <div className="availability-heading">
+              <h2 id="availability-title">Доступность</h2>
+              <span
+                className={`availability-badge ${available ? 'is-available' : 'is-unavailable'}`}
+                role="status"
+              >
+                {availabilityLabel}
+              </span>
+            </div>
             <AvailabilityCalendar
               item={item}
               range={range}
@@ -110,8 +123,10 @@ export function EquipmentPage({
                 <dd>{formatPeriod(range)}</dd>
               </div>
               <div>
-                <dt>В наличии</dt>
-                <dd>1 экземпляр</dd>
+                <dt>Доступно на эти даты</dt>
+                <dd>
+                  {!range.start || !range.end ? '—' : available ? '1 экземпляр' : '0 экземпляров'}
+                </dd>
               </div>
             </dl>
             <div className="booking-action">
@@ -169,17 +184,22 @@ export function EquipmentPage({
                     {recommended.name}
                   </a>
                   <p>Для подключения ноутбука. Коробка 07.</p>
+                  <p
+                    id="accessory-availability"
+                    role="status"
+                  >
+                    {accessoryHint}
+                  </p>
                 </div>
                 <button
                   type="button"
                   className="add-accessory"
-                  disabled={
-                    !available || !isRangeAvailable(recommended, range) || inDraft(recommended.id)
-                  }
+                  disabled={accessoryAdded || Boolean(accessoryHint)}
+                  aria-describedby={accessoryHint ? 'accessory-availability' : undefined}
                   onClick={() => onAdd(recommended.id, { ...range })}
                 >
-                  <Icon name={inDraft(recommended.id) ? 'check' : 'plus'} />
-                  {inDraft(recommended.id) ? 'Добавлено' : 'Добавить'}
+                  <Icon name={accessoryAdded ? 'check' : 'plus'} />
+                  {accessoryAdded ? 'Добавлено' : 'Добавить'}
                 </button>
               </div>
             </section>

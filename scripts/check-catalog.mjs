@@ -236,12 +236,17 @@ try {
     'Кабель HDMI',
   )
   await click('.clear-button')
-  await click('.details-link')
+  await click('.equipment-card-link .equipment-media')
   assert(
     await evaluate('Boolean(document.querySelector(".equipment-page"))'),
     'Карточка не открылась',
   )
   assert.equal(await evaluate('document.querySelector("h1").textContent'), 'Проектор Epson EB-X24')
+  assert.equal(await evaluate('document.querySelectorAll(".calendar-day.is-selected").length'), 0)
+  assert(await evaluate('document.querySelector(".add-to-request").disabled'))
+  assert(await evaluate('document.querySelector(".add-accessory").disabled'))
+  await click('[data-date="2026-11-18"]')
+  await click('[data-date="2026-11-20"]')
   assert.equal(await evaluate('document.querySelectorAll(".calendar-day.is-selected").length'), 3)
   assert.equal(
     await evaluate('document.querySelector(".booking-summary dd").textContent'),
@@ -283,16 +288,39 @@ try {
   assert.equal(await evaluate('document.querySelectorAll(".request-equipment").length'), 1)
   await evaluate('window.location.hash = "/equipment/035"')
   await delay(80)
+  assert(await evaluate(`document.querySelector('[data-date="2026-11-13"]').disabled`))
   await click('[data-date="2026-11-12"]')
   assert(await evaluate('document.querySelector(".add-to-request").disabled'))
+  await click('[data-date="2026-11-13"]')
+  assert.equal(
+    await evaluate('document.querySelector(".calendar-day[data-edge]").dataset.date'),
+    '2026-11-12',
+  )
   await click('[data-date="2026-11-16"]')
   assert(
     await evaluate('document.querySelector(".add-to-request").disabled'),
     'Нельзя бронировать период с занятыми днями внутри',
   )
   assert.equal(
-    await evaluate('document.querySelector(".availability-badge").textContent'),
-    'Занято на эти даты',
+    await evaluate(
+      'document.querySelector(".calendar-guidance").textContent.includes("Внутри периода есть занятые дни")',
+    ),
+    true,
+  )
+  assert.equal(await evaluate('document.querySelectorAll(".calendar-day.is-selected").length'), 1)
+  await click('.calendar-reset')
+  assert.equal(await evaluate('document.querySelectorAll(".calendar-day.is-selected").length'), 0)
+  await click('[data-date="2026-11-12"]')
+  await click('[data-date="2026-11-12"]')
+  assert.equal(
+    await evaluate('document.querySelector(".booking-summary dd").textContent'),
+    '12 ноября',
+  )
+  assert(
+    await evaluate(
+      'Boolean(document.querySelector(".calendar-day[data-edge] span + .calendar-boundary svg"))',
+    ),
+    'Значок получения и возврата расположен после числа',
   )
   await click('[data-date="2026-11-18"]')
   await click('[data-date="2026-11-20"]')
@@ -635,6 +663,9 @@ try {
   )
   await evaluate('window.location.hash = "/equipment/035"')
   await delay(80)
+  assert.equal(await evaluate('document.querySelectorAll(".calendar-day.is-selected").length'), 0)
+  await click('[data-date="2026-11-18"]')
+  await click('[data-date="2026-11-20"]')
   await click('.add-to-request')
   await click('.checkout-link')
   assert.equal(await evaluate('document.querySelector("#request-comment").value'), '')
@@ -830,7 +861,7 @@ try {
   assert(
     await evaluate('document.querySelector(".date-control").textContent.includes("28–30 ноября")'),
   )
-  await click('.details-link')
+  await click('.equipment-card-link .equipment-media')
   assert.equal(
     await evaluate('document.querySelector(".booking-summary dd").textContent'),
     '28–30 ноября',

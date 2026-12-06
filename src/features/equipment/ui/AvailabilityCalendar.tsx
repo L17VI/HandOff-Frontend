@@ -1,7 +1,13 @@
-import { useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { Icon } from '../../../shared/ui/Icon'
 import type { Equipment } from '../model/equipment'
-import { addDays, formatDay, isBusyDate, type DateRange } from '../model/availability'
+import {
+  addDays,
+  formatDay,
+  isBusyDate,
+  isRangeAvailable,
+  type DateRange,
+} from '../model/availability'
 
 interface AvailabilityCalendarProps {
   item: Equipment
@@ -9,20 +15,70 @@ interface AvailabilityCalendarProps {
   onChange: (range: DateRange) => void
 }
 
+const firstDemoDate = '2026-11-09'
+const windowDays = 21
+
+function initialWindow({ start, end }: DateRange) {
+  const date = start || end
+  if (!date || (date >= firstDemoDate && (end || date) <= addDays(firstDemoDate, windowDays - 1))) {
+    return firstDemoDate
+  }
+  const weekday = new Date(`${date}T12:00:00Z`).getUTCDay()
+  return Number.isNaN(weekday) ? firstDemoDate : addDays(date, -((weekday + 6) % 7))
+}
+
 export function AvailabilityCalendar({ item, range, onChange }: AvailabilityCalendarProps) {
-  const [firstDate, setFirstDate] = useState('2026-11-09')
-  const dates = Array.from({ length: 21 }, (_, index) => addDays(firstDate, index))
+  const [firstDate, setFirstDate] = useState(() => initialWindow(range))
+  const [selectionError, setSelectionError] = useState('')
+  const guidanceId = useId()
+  const daysRef = useRef<HTMLDivElement>(null)
+  const dates = Array.from({ length: windowDays }, (_, index) => addDays(firstDate, index))
+  const lastDate = dates[windowDays - 1]
   const firstMonth = formatDay(firstDate, { month: 'long' })
-  const lastMonth = formatDay(dates[20], { month: 'long', year: 'numeric' }).replace(' г.', '')
+  const lastMonth = formatDay(lastDate, { month: 'long', year: 'numeric' }).replace(' г.', '')
   const title =
-    firstDate.slice(0, 7) === dates[20].slice(0, 7) ? lastMonth : `${firstMonth} / ${lastMonth}`
+    firstDate.slice(0, 7) === lastDate.slice(0, 7) ? lastMonth : `${firstMonth} / ${lastMonth}`
+  const selectedRange = isRangeAvailable(item, range)
+  const awaitingEnd = range.start && !range.end && !isBusyDate(item, range.start)
+  let guidance = 'Выберите день получения, затем день возврата.'
+  if (item.status === 'closed') {
+    guidance = 'Эта позиция сейчас закрыта для брони.'
+  } else if (selectionError) {
+    guidance = selectionError
+  } else if (awaitingEnd) {
+    guidance = `Получение ${formatDay(range.start)}. Выберите день возврата. Для брони на один день нажмите ту же дату ещё раз.`
+  } else if (selectedRange) {
+    const dates =
+      range.start === range.end
+        ? `Получение и возврат ${formatDay(range.start)}.`
+        : `Получение ${formatDay(range.start)}, возврат ${formatDay(range.end)}.`
+    guidance = `${dates} Чтобы изменить период, выберите день получения заново.`
+  }
 
   function selectDate(date: string) {
-    if (range.end || date < range.start) {
-      onChange({ start: date, end: '' })
-    } else {
-      onChange({ start: range.start, end: date })
+    if (isBusyDate(item, date)) {
+      return
     }
+
+    if (awaitingEnd && date >= range.start) {
+      const next = { start: range.start, end: date }
+      if (!isRangeAvailable(item, next)) {
+        setSelectionError(
+          'Внутри периода есть занятые дни. Выберите более ранний возврат или сбросьте даты.',
+        )
+        return
+      }
+      onChange(next)
+    } else {
+      onChange({ start: date, end: '' })
+    }
+    setSelectionError('')
+  }
+
+  function reset() {
+    onChange({ start: '', end: '' })
+    setSelectionError('')
+    daysRef.current?.querySelector<HTMLButtonElement>('.calendar-day:enabled')?.focus()
   }
 
   return (
@@ -33,14 +89,14 @@ export function AvailabilityCalendar({ item, range, onChange }: AvailabilityCale
           <button
             type="button"
             aria-label="Предыдущие три недели"
-            onClick={() => setFirstDate(addDays(firstDate, -21))}
+            onClick={() => setFirstDate(addDays(firstDate, -windowDays))}
           >
             <Icon name="chevron" />
           </button>
           <button
             type="button"
             aria-label="Следующие три недели"
-            onClick={() => setFirstDate(addDays(firstDate, 21))}
+            onClick={() => setFirstDate(addDays(firstDate, windowDays))}
           >
             <Icon name="chevron" />
           </button>
@@ -56,40 +112,74 @@ export function AvailabilityCalendar({ item, range, onChange }: AvailabilityCale
       </div>
       <div
         className="calendar-days"
+        role="group"
         aria-label="Даты получения и возврата"
+        aria-describedby={guidanceId}
+        ref={daysRef}
       >
         {dates.map((date) => {
           const busy = isBusyDate(item, date)
-          const selected = date >= range.start && date <= (range.end || range.start)
+          const selected = selectedRange
+            ? date >= range.start && date <= range.end
+            : Boolean(awaitingEnd && date === range.start)
+          const pickup = selected && date === range.start
+          const returnDay = selected && date === range.end
+          const choice =
+            pickup && returnDay
+              ? ', получение и возврат'
+              : pickup
+                ? ', получение'
+                : returnDay
+                  ? ', возврат'
+                  : ''
           return (
             <button
               type="button"
               key={date}
               data-date={date}
               className={`calendar-day ${busy ? 'is-busy' : ''} ${selected ? 'is-selected' : ''}`}
+              data-edge={pickup || returnDay || undefined}
+              disabled={busy}
               aria-pressed={selected}
-              aria-label={`${formatDay(date)}, ${busy ? 'занято' : 'свободно'}${selected ? ', выбрано' : ''}`}
+              aria-label={`${formatDay(date)}, ${busy ? (item.status === 'closed' ? 'недоступно' : 'занято') : 'свободно'}${choice}`}
               onClick={() => selectDate(date)}
             >
-              {Number(date.slice(-2))}
+              <span>{Number(date.slice(-2))}</span>
+              {(pickup || returnDay) && (
+                <span
+                  className={`calendar-boundary ${pickup ? 'calendar-boundary-pickup' : 'calendar-boundary-return'}`}
+                  aria-hidden="true"
+                >
+                  <Icon name={pickup && returnDay ? 'return' : 'arrow'} />
+                </span>
+              )}
             </button>
           )
         })}
       </div>
-      <div className="calendar-legend">
-        <span className="legend-selected">Выбрано</span>
-        <span className="legend-busy">Занято</span>
-        <span className="legend-free">Свободно</span>
+      <div className="calendar-options">
+        <div className="calendar-legend">
+          <span className="legend-free">Свободно</span>
+          <span className="legend-busy">{item.status === 'closed' ? 'Недоступно' : 'Занято'}</span>
+          <span className="legend-selected">Выбрано</span>
+        </div>
+        {item.status !== 'closed' && (range.start || range.end) && (
+          <button
+            type="button"
+            className="calendar-reset"
+            onClick={reset}
+          >
+            Сбросить даты
+          </button>
+        )}
       </div>
       <p
-        className="sr-only"
-        aria-live="polite"
+        className="calendar-guidance"
+        id={guidanceId}
+        role="status"
+        data-error={Boolean(selectionError) || undefined}
       >
-        {!range.start
-          ? 'Выберите дату получения'
-          : range.end
-            ? `Выбрано с ${formatDay(range.start)} по ${formatDay(range.end)}`
-            : 'Выберите дату возврата'}
+        {guidance}
       </p>
     </div>
   )

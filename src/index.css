@@ -28,6 +28,11 @@
 @layer base {
   :root {
     --focus-ring-style: solid;
+    --calendar-selected: #75ef79;
+    --calendar-focus: #17562b;
+    --calendar-border: #8b948e;
+    --calendar-unavailable: #d9ddda;
+    --calendar-unavailable-ink: #575e5a;
   }
   :root[data-pointer-focus] {
     --focus-ring-style: none;
@@ -305,14 +310,14 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
     @apply gap-4;
   }
-  .equipment-card {
-    @apply flex min-w-0 flex-col rounded-4xl border border-line bg-white p-4;
-    transition:
-      border-color 180ms,
-      transform 180ms;
+  .equipment-card-link {
+    @apply flex min-w-0 rounded-4xl text-ink no-underline;
   }
-  .equipment-card:hover {
-    border-color: #c5b7c0;
+  .equipment-card {
+    @apply flex min-w-0 flex-1 flex-col rounded-4xl border border-line bg-white p-4;
+    transition: transform 180ms;
+  }
+  .equipment-card-link:hover .equipment-card {
     transform: translateY(--spacing(-0.5));
   }
   .equipment-media {
@@ -327,7 +332,7 @@
     object-fit: contain;
     transition: transform 250ms;
   }
-  .equipment-card:hover .equipment-media img {
+  .equipment-card-link:hover .equipment-media img {
     transform: scale(1.025);
   }
   .equipment-media-035 {
@@ -391,25 +396,6 @@
   .equipment-location .icon {
     color: var(--color-muted);
     @apply w-4.25;
-  }
-  .details-link {
-    @apply flex items-center border-0 bg-transparent text-accent;
-    align-self: flex-start;
-    @apply gap-2;
-    font-size: var(--text-caption);
-    font-weight: 650;
-    @apply mt-1.5 min-h-11 ps-0.75 pe-0.75 pt-1.5 pb-1.5;
-  }
-  .details-link .icon {
-    @apply w-4.25;
-    transition: transform 160ms;
-  }
-  .details-link:hover .icon {
-    transform: translateX(--spacing(1));
-  }
-  .details-link:hover {
-    text-decoration: underline;
-    text-underline-offset: --spacing(1);
   }
   .skip-link {
     position: fixed;
@@ -704,9 +690,6 @@
   .equipment-description,
   .equipment-location {
     font-size: var(--text-body-sm);
-  }
-  .details-link {
-    font-size: var(--text-sm);
   }
   .modal {
     @apply p-5.5;

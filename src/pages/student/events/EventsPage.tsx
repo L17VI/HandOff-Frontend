@@ -117,10 +117,12 @@ export function EventsPage({ events, onChooseEquipment }: EventsPageProps) {
                       return (
                         <li key={`${booking.equipmentId}-${index}`}>
                           <a href={`#/equipment/${booking.equipmentId}`}>
-                            {item?.name ?? `Оборудование № ${booking.equipmentId}`}
+                            <div>
+                              {item?.name ?? `Оборудование № ${booking.equipmentId}`}
+                              <span>{formatPeriod(booking.range)}</span>
+                            </div>
                             <Icon name="arrow" />
                           </a>
-                          <span>{formatPeriod(booking.range)}</span>
                         </li>
                       )
                     })}

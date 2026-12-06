@@ -39,8 +39,8 @@ export function CatalogPage({ event, equipment }: CatalogPageProps) {
   const [category, setCategory] = useState<Category>('Все')
   const [sector, setSector] = useState('')
   const [sort, setSort] = useState('available')
-  const [startDate, setStartDate] = useState(event?.range.start ?? '2026-11-18')
-  const [endDate, setEndDate] = useState(event?.range.end ?? '2026-11-20')
+  const [startDate, setStartDate] = useState(event?.range.start ?? '')
+  const [endDate, setEndDate] = useState(event?.range.end ?? '')
   const items = filterEquipment(equipment, query, category, sector, sort)
   const dateLabel = getDateLabel(startDate, endDate)
 

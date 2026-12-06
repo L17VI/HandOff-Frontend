@@ -60,7 +60,7 @@ export type RequestErrors = Partial<Record<'start' | 'end' | 'eventId' | 'equipm
 export function createEmptyDraft(): RequestDraftData {
   return {
     equipmentIds: [],
-    range: { start: '2026-11-18', end: '2026-11-20' },
+    range: { start: '', end: '' },
     eventId: '',
     location: '',
     comment: '',
