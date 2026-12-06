@@ -26,6 +26,12 @@
 }
 
 @layer base {
+  :root {
+    --focus-ring-style: solid;
+  }
+  :root[data-pointer-focus] {
+    --focus-ring-style: none;
+  }
   body {
     @apply m-0 min-w-80 bg-page font-sans text-ink antialiased;
   }
@@ -53,8 +59,8 @@
     touch-action: manipulation;
   }
   :focus-visible {
-    outline: 3px solid var(--color-accent);
-    outline-offset: 5px;
+    outline: 2px var(--focus-ring-style) var(--color-ink);
+    outline-offset: 2px;
   }
   main:focus {
     outline: none;
@@ -135,7 +141,7 @@
     @apply flex items-center gap-2.75 border-0 bg-transparent p-0;
   }
   .student-header :focus-visible {
-    outline-color: var(--color-pink);
+    outline-color: white;
   }
   .account-text {
     display: grid;
@@ -198,10 +204,10 @@
     @apply py-3;
     font-size: var(--text-body-sm);
   }
-  .search-control:focus-within,
-  .select-control:focus-within {
-    outline: 2px solid var(--color-accent);
-    outline-offset: 3px;
+  .search-control:has(input:focus-visible),
+  .select-control:has(select:focus-visible) {
+    outline: 2px var(--focus-ring-style) var(--color-ink);
+    outline-offset: 2px;
   }
   .search-control input::placeholder {
     color: var(--color-muted);
@@ -246,13 +252,10 @@
   }
   .clear-button,
   .date-control {
-    transition:
-      border-color 160ms,
-      background 160ms;
+    transition: background 160ms;
   }
   .clear-button:hover,
   .date-control:hover {
-    border-color: #999;
     background: #f5f5f5;
   }
   .category-list {

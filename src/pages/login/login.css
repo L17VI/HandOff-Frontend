@@ -78,7 +78,7 @@
     @apply font-semibold text-ink;
   }
   .login-role-option:has(input:focus-visible) {
-    outline: 3px solid var(--color-accent);
+    outline: 2px var(--focus-ring-style) var(--color-ink);
     outline-offset: 2px;
   }
   .login-role-option:hover {

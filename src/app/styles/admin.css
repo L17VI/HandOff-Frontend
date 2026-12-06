@@ -79,7 +79,7 @@
 
 .admin-sidebar :focus-visible,
 .admin-topbar :focus-visible {
-  outline-color: var(--color-pink);
+  outline-color: white;
 }
 
 .admin-skip {
@@ -353,8 +353,8 @@
 }
 
 .admin-catalog-groups input:focus-visible + span {
-  outline: 3px solid var(--color-accent);
-  outline-offset: 3px;
+  outline: 2px var(--focus-ring-style) var(--color-ink);
+  outline-offset: 2px;
 }
 
 .admin-filters {
@@ -885,9 +885,9 @@
   @apply border-[#e4a9d2] bg-[#fff0fa];
 }
 
-.staff-candidate:focus-within {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 3px;
+.staff-candidate:has(input:focus-visible) {
+  outline: 2px var(--focus-ring-style) var(--color-ink);
+  outline-offset: 2px;
 }
 
 .staff-candidate input {
