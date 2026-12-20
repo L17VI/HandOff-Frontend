@@ -1,26 +1,46 @@
+import { useResource } from '../../../shared/api/useResource'
+import { loadTasks } from '../../../features/equipment/api/inventory'
 import { useRef, useState, type FormEvent } from 'react'
-import { RequestDraft, type RequestDraftData, type RequestErrors } from '../../../features/requests'
-import { useLabEvents } from '../../../features/events'
-import { formatPeriod } from '../../../features/equipment'
+import {
+  RequestDraft,
+  validateRequest,
+  type RequestDraftData,
+  type RequestErrors,
+} from '../../../features/requests'
+import { useAvailability, formatPeriod } from '../../../features/equipment'
+import type { LabEvent } from '../../../features/events'
 import { Icon } from '../../../shared/ui/Icon'
 import './requests.css'
 
 interface NewRequestPageProps {
+  trusted: boolean
+  events: LabEvent[]
   draft: RequestDraftData
-  maxBookingDays: number
   onChange: (draft: RequestDraftData) => void
   onRemove: (id: string) => void
-  onSubmit: () => RequestErrors
+  onSubmit: () => Promise<RequestErrors>
 }
 
 export function NewRequestPage({
+  trusted,
+  events,
   draft,
-  maxBookingDays,
   onChange,
   onRemove,
   onSubmit,
 }: NewRequestPageProps) {
-  const labEvents = useLabEvents()
+  const { items, pending, error } = useAvailability(draft.range)
+  const taskTypes = useResource(loadTasks)
+  const restricted = items.filter(
+    (item) => draft.equipmentIds.includes(item.id) && item.tasks.length,
+  )
+  const tasks =
+    restricted[0]?.tasks.filter((task) =>
+      restricted.every((item) => item.tasks.some((t) => t.id === task.id)),
+    ) ??
+    taskTypes.data ??
+    []
+  const [busy, setBusy] = useState(false)
   const [errors, setErrors] = useState<RequestErrors>({})
   const formRef = useRef<HTMLFormElement>(null)
 
@@ -28,32 +48,37 @@ export function NewRequestPage({
     onChange({ ...draft, ...patch })
     setErrors((current) => {
       const next = { ...current }
+      delete next.equipment
       if (patch.range) {
         delete next.start
         delete next.end
-        delete next.equipment
-      }
-      if (patch.eventId !== undefined) {
-        delete next.eventId
       }
       return next
     })
   }
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const nextErrors = onSubmit()
-    setErrors(nextErrors)
+    if (busy || pending || error) {
+      return
+    }
+    const nextErrors = validateRequest(draft, items)
+    if (restricted.length && !tasks.some((task) => task.id === draft.taskTypeId)) {
+      nextErrors.equipment = 'Выберите подходящую задачу для всего комплекта.'
+    }
     if (Object.keys(nextErrors).length) {
+      setErrors(nextErrors)
       const field = nextErrors.start
         ? '#request-start'
         : nextErrors.end
           ? '#request-end'
-          : nextErrors.eventId
-            ? '#request-event'
-            : '#request-equipment-summary'
+          : '#request-equipment-summary'
       formRef.current?.querySelector<HTMLElement>(field)?.focus()
+      return
     }
+    setBusy(true)
+    setErrors(await onSubmit())
+    setBusy(false)
   }
 
   const firstEquipment = draft.equipmentIds[0]
@@ -75,7 +100,7 @@ export function NewRequestPage({
             <Icon name="box" />
           </span>
           <h2>Сначала выберите оборудование</h2>
-          <p>Добавьте технику из каталога, затем укажите даты и мероприятие.</p>
+          <p>Добавьте технику из каталога, затем укажите даты и цель бронирования.</p>
           <a
             className="request-primary"
             href="#/"
@@ -112,7 +137,9 @@ export function NewRequestPage({
           aria-labelledby="request-details-heading"
         >
           <h2 id="request-details-heading">Когда и для чего</h2>
-          <p className="form-guidance">Даты и мероприятие обязательны. Остальное по желанию.</p>
+          <p className="form-guidance">
+            Укажите даты, место и цель бронирования. Мероприятие можно пропустить.
+          </p>
           <fieldset className="request-date-fields">
             <legend className="sr-only">Период для всего комплекта</legend>
             <div className="request-field">
@@ -167,27 +194,45 @@ export function NewRequestPage({
             className="field-help"
             id="request-period-help"
           >
-            Один период для всего комплекта, до {maxBookingDays} дн.
+            Один период для всего оборудования в заявке.
           </p>
           <div className="request-field">
+            {taskTypes.error && <p role="alert">{taskTypes.error}</p>}
+            {(restricted.length > 0 || tasks.length > 0) && (
+              <label>
+                Тип задачи
+                <select
+                  value={draft.taskTypeId ?? ''}
+                  onChange={(event) => updateDraft({ taskTypeId: event.target.value })}
+                >
+                  <option value="">
+                    {!restricted.length
+                      ? 'Без указания задачи'
+                      : tasks.length
+                        ? 'Выберите задачу'
+                        : 'У оборудования нет общей задачи'}
+                  </option>
+                  {tasks.map((task) => (
+                    <option
+                      key={task.id}
+                      value={task.id}
+                    >
+                      {task.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <label htmlFor="request-event">Мероприятие</label>
             <div className="request-select">
               <select
                 id="request-event"
                 name="eventId"
-                required
                 value={draft.eventId}
-                aria-invalid={Boolean(errors.eventId)}
-                aria-describedby={errors.eventId ? 'request-event-error' : undefined}
                 onChange={(event) => updateDraft({ eventId: event.target.value })}
               >
-                <option
-                  value=""
-                  disabled
-                >
-                  Выберите мероприятие
-                </option>
-                {labEvents.map((event) => (
+                <option value="">Без мероприятия</option>
+                {events.map((event) => (
                   <option
                     key={event.id}
                     value={event.id}
@@ -198,22 +243,37 @@ export function NewRequestPage({
               </select>
               <Icon name="chevron" />
             </div>
-            {errors.eventId && (
-              <p
-                className="field-error"
-                id="request-event-error"
-              >
-                {errors.eventId}
-              </p>
-            )}
           </div>
           <div className="request-field">
-            <label htmlFor="request-location">
-              Где будете использовать <span>необязательно</span>
-            </label>
+            <label htmlFor="usage-type">Площадка</label>
+            <div className="request-select">
+              <select
+                id="usage-type"
+                value={draft.usageLocationType ?? 'OTHER'}
+                onChange={(event) => {
+                  const value = event.target.value
+                  if (
+                    value === 'UNIVERSITY_BUILDING' ||
+                    value === 'EXTERNAL_VENUE' ||
+                    value === 'OTHER'
+                  ) {
+                    updateDraft({ usageLocationType: value })
+                  }
+                }}
+              >
+                <option value="OTHER">Другое место</option>
+                <option value="UNIVERSITY_BUILDING">В университете</option>
+                <option value="EXTERNAL_VENUE">На внешней площадке</option>
+              </select>
+              <Icon name="chevron" />
+            </div>
+          </div>
+          <div className="request-field">
+            <label htmlFor="request-location">Где будете использовать оборудование?</label>
             <input
               id="request-location"
               name="location"
+              required
               type="text"
               value={draft.location}
               maxLength={200}
@@ -222,12 +282,11 @@ export function NewRequestPage({
             />
           </div>
           <div className="request-field">
-            <label htmlFor="request-comment">
-              Комментарий <span>необязательно</span>
-            </label>
+            <label htmlFor="request-comment">Для чего нужна техника?</label>
             <textarea
               id="request-comment"
               name="comment"
+              required
               rows={4}
               maxLength={1000}
               value={draft.comment}
@@ -252,6 +311,11 @@ export function NewRequestPage({
             </span>
           </div>
           <RequestDraft
+            availability={items}
+            quantities={draft.quantities}
+            onQuantity={(id, count) =>
+              updateDraft({ quantities: { ...draft.quantities, [id]: count } })
+            }
             equipmentIds={draft.equipmentIds}
             range={draft.range}
             onRemove={(id) => {
@@ -259,6 +323,7 @@ export function NewRequestPage({
               setErrors({})
             }}
           />
+          {(error || pending) && <p role="status">{error || 'Проверяем доступность…'}</p>}
           {errors.equipment && (
             <p
               className="field-error equipment-error"
@@ -279,13 +344,18 @@ export function NewRequestPage({
           <div className="approval-notice">
             <Icon name="info" />
             <div>
-              <h3>Сначала нужно одобрение</h3>
-              <p>Пока куратор рассматривает заявку, техника остаётся доступной другим студентам.</p>
+              <h3>{trusted ? 'Как появится бронь' : 'Сначала нужно одобрение'}</h3>
+              <p>
+                {trusted
+                  ? 'Если техника свободна и условия выполнены, заявка одобрится автоматически. В остальных случаях её рассмотрит куратор.'
+                  : 'Пока куратор рассматривает заявку, техника остаётся доступной другим студентам.'}
+              </p>
             </div>
           </div>
           <div className="request-actions">
             <button
               type="submit"
+              disabled={busy || pending || Boolean(error)}
               className="request-primary"
             >
               <Icon name="arrow" />

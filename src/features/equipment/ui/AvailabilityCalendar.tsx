@@ -1,13 +1,8 @@
+import { useBusyDays } from '../model/useBusyDays'
 import { useId, useRef, useState } from 'react'
 import { Icon } from '../../../shared/ui/Icon'
 import type { Equipment } from '../model/equipment'
-import {
-  addDays,
-  formatDay,
-  isBusyDate,
-  isRangeAvailable,
-  type DateRange,
-} from '../model/availability'
+import { addDays, formatDay, type DateRange } from '../model/availability'
 
 interface AvailabilityCalendarProps {
   item: Equipment
@@ -15,20 +10,28 @@ interface AvailabilityCalendarProps {
   onChange: (range: DateRange) => void
 }
 
-const firstDemoDate = '2026-11-09'
 const windowDays = 21
-
-function initialWindow({ start, end }: DateRange) {
-  const date = start || end
-  if (!date || (date >= firstDemoDate && (end || date) <= addDays(firstDemoDate, windowDays - 1))) {
-    return firstDemoDate
-  }
-  const weekday = new Date(`${date}T12:00:00Z`).getUTCDay()
-  return Number.isNaN(weekday) ? firstDemoDate : addDays(date, -((weekday + 6) % 7))
-}
-
 export function AvailabilityCalendar({ item, range, onChange }: AvailabilityCalendarProps) {
-  const [firstDate, setFirstDate] = useState(() => initialWindow(range))
+  const [today] = useState(() => new Date().toISOString().slice(0, 10))
+  const [firstDate, setFirstDate] = useState(() => {
+    const date = range.start || range.end || today
+    return addDays(date, -((new Date(date + 'T12:00Z').getUTCDay() + 6) % 7))
+  })
+  const { busyDays, failed, loading } = useBusyDays(
+    item.id,
+    firstDate,
+    today,
+    item.status === 'closed',
+  )
+  function isBusyDate(date: string) {
+    return date < today || item.status === 'closed' || busyDays.has(date)
+  }
+  function hasBusyDay(period: DateRange) {
+    return (
+      isBusyDate(period.start) ||
+      dates.some((date) => date >= period.start && date <= period.end && isBusyDate(date))
+    )
+  }
   const [selectionError, setSelectionError] = useState('')
   const guidanceId = useId()
   const daysRef = useRef<HTMLDivElement>(null)
@@ -38,8 +41,8 @@ export function AvailabilityCalendar({ item, range, onChange }: AvailabilityCale
   const lastMonth = formatDay(lastDate, { month: 'long', year: 'numeric' }).replace(' г.', '')
   const title =
     firstDate.slice(0, 7) === lastDate.slice(0, 7) ? lastMonth : `${firstMonth} / ${lastMonth}`
-  const selectedRange = isRangeAvailable(item, range)
-  const awaitingEnd = range.start && !range.end && !isBusyDate(item, range.start)
+  const selectedRange = range.start && range.end && !hasBusyDay(range)
+  const awaitingEnd = range.start && !range.end && !isBusyDate(range.start)
   let guidance = 'Выберите день получения, затем день возврата.'
   if (item.status === 'closed') {
     guidance = 'Эта позиция сейчас закрыта для брони.'
@@ -56,13 +59,13 @@ export function AvailabilityCalendar({ item, range, onChange }: AvailabilityCale
   }
 
   function selectDate(date: string) {
-    if (isBusyDate(item, date)) {
+    if (isBusyDate(date)) {
       return
     }
 
     if (awaitingEnd && date >= range.start) {
       const next = { start: range.start, end: date }
-      if (!isRangeAvailable(item, next)) {
+      if (hasBusyDay(next)) {
         setSelectionError(
           'Внутри периода есть занятые дни. Выберите более ранний возврат или сбросьте даты.',
         )
@@ -118,7 +121,7 @@ export function AvailabilityCalendar({ item, range, onChange }: AvailabilityCale
         ref={daysRef}
       >
         {dates.map((date) => {
-          const busy = isBusyDate(item, date)
+          const busy = isBusyDate(date)
           const selected = selectedRange
             ? date >= range.start && date <= range.end
             : Boolean(awaitingEnd && date === range.start)
@@ -179,7 +182,11 @@ export function AvailabilityCalendar({ item, range, onChange }: AvailabilityCale
         role="status"
         data-error={Boolean(selectionError) || undefined}
       >
-        {guidance}
+        {loading
+          ? 'Проверяем свободные дни…'
+          : failed
+            ? 'Часть дней не удалось проверить. Выберите период для уточнения.'
+            : guidance}
       </p>
     </div>
   )

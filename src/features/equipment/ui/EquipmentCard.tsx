@@ -1,3 +1,4 @@
+import { EquipmentImage } from './EquipmentImage'
 import { useId } from 'react'
 import { Icon } from '../../../shared/ui/Icon'
 import { statusLabels, type Equipment } from '../model/equipment'
@@ -21,7 +22,7 @@ export function EquipmentCard({ item }: { item: Equipment }) {
           >
             {statusLabels[item.status]}
           </span>
-          <img
+          <EquipmentImage
             src={item.image}
             alt=""
             width="560"

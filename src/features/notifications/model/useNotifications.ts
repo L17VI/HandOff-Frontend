@@ -1,53 +1,56 @@
-import { useState } from 'react'
-import type { StudentRequest } from '../../requests'
+import { useEffect, useState } from 'react'
+import { message } from '../../../shared/api/client'
+import { loadNotifications, markNotificationsRead } from '../api/notifications'
 import type { LabNotification } from './notification'
-import { notificationMocks } from '../mocks/notifications'
+import type { StudentRequest } from '../../requests'
 
 export function useNotifications(requests: StudentRequest[]) {
-  const [readIds, setReadIds] = useState(() =>
-    notificationMocks.filter((entry) => entry.read).map((entry) => entry.id),
-  )
-  const decisions = requests.flatMap((request) =>
-    request.history.flatMap<LabNotification>(({ kind, at, note }) => {
-      if (
-        kind !== 'approved' &&
-        kind !== 'rejected' &&
-        kind !== 'staff_cancelled' &&
-        kind !== 'extension_approved' &&
-        kind !== 'extension_rejected'
-      ) {
-        return []
+  const [notifications, setNotifications] = useState<LabNotification[]>([])
+  const [error, setError] = useState('')
+  const [revision, setRevision] = useState(0)
+  useEffect(() => {
+    function refresh() {
+      if (!document.hidden) {
+        setRevision((value) => value + 1)
       }
-      if (
-        notificationMocks.some(
-          (entry) => entry.requestId === request.id && entry.kind === kind && entry.at === at,
-        )
-      ) {
-        return []
-      }
-      return [
-        { id: `${request.id}-${kind}-${at}`, requestId: request.id, at, kind, note, read: false },
-      ]
-    }),
-  )
-  const notifications = [...notificationMocks, ...decisions]
-    .filter((entry) =>
-      requests.some(
-        (request) =>
-          request.id === entry.requestId &&
-          (entry.kind !== 'return_reminder' || request.status === 'issued'),
-      ),
-    )
-    .map((entry) => ({ ...entry, read: readIds.includes(entry.id) }))
-  const unreadCount = notifications.filter((entry) => !entry.read).length
-
-  function markRead(id: string) {
-    setReadIds((current) => (current.includes(id) ? current : [...current, id]))
+    }
+    const timer = window.setInterval(refresh, 60000)
+    document.addEventListener('visibilitychange', refresh)
+    return () => {
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', refresh)
+    }
+  }, [])
+  useEffect(() => {
+    let active = true
+    loadNotifications()
+      .then((entries) => {
+        if (active) {
+          setNotifications(entries)
+          setError('')
+        }
+      })
+      .catch((reason) => {
+        if (active) {
+          setError(message(reason))
+        }
+      })
+    return () => {
+      active = false
+    }
+  }, [requests, revision])
+  async function mark(id?: string) {
+    try {
+      await markNotificationsRead(id)
+      setRevision((current) => current + 1)
+    } catch (reason) {
+      setError(message(reason))
+    }
   }
-
-  function markAllRead() {
-    setReadIds((current) => [...new Set([...current, ...notifications.map(({ id }) => id)])])
+  return {
+    notifications,
+    error,
+    markRead: (id: string) => mark(id),
+    markAllRead: () => mark(),
   }
-
-  return { notifications, unreadCount, markRead, markAllRead }
 }

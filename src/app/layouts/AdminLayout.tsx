@@ -1,13 +1,17 @@
+import { userRoleLabels, type UserProfile } from '../../features/users'
 import type { ReactNode } from 'react'
 import { Icon, type IconName } from '../../shared/ui/Icon'
 
 export type AdminSection =
   | 'overview'
-  | 'catalog'
+  | 'models'
+  | 'units'
+  | 'categories'
+  | 'recommendations'
+  | 'profile'
   | 'storage'
   | 'users'
   | 'settings'
-  | 'management'
   | 'requests'
   | 'returns'
   | 'events'
@@ -20,7 +24,7 @@ const sections: {
   href?: string
   forCurator?: boolean
 }[] = [
-  { label: 'Обзор', icon: 'dashboard', page: 'overview', href: '#/admin' },
+  { label: 'Обзор', icon: 'dashboard', page: 'overview', href: '#/admin/overview' },
   {
     label: 'Заявки',
     icon: 'clipboard',
@@ -35,7 +39,10 @@ const sections: {
     href: '#/staff/returns',
     forCurator: true,
   },
-  { label: 'Каталог', icon: 'box', page: 'catalog', href: '#/admin/catalog' },
+  { label: 'Модели', icon: 'box', page: 'models', href: '#/admin/models' },
+  { label: 'Экземпляры', icon: 'box', page: 'units', href: '#/admin/units', forCurator: true },
+  { label: 'Категории', icon: 'clipboard', page: 'categories', href: '#/admin/categories' },
+  { label: 'Рекомендации', icon: 'plus', page: 'recommendations', href: '#/admin/recommendations' },
   { label: 'Места хранения', icon: 'pin', page: 'storage', href: '#/admin/storage' },
   {
     label: 'Мероприятия',
@@ -45,35 +52,41 @@ const sections: {
     forCurator: true,
   },
   { label: 'Пользователи', icon: 'user', page: 'users', href: '#/admin/users' },
-  { label: 'Доступ и хранение', icon: 'shield', page: 'management', href: '#/admin/management' },
+  {
+    label: 'Уведомления',
+    icon: 'bell',
+    page: 'notifications',
+    href: '#/staff/notifications',
+    forCurator: true,
+  },
   { label: 'Настройки', icon: 'sliders', page: 'settings', href: '#/admin/settings' },
 ]
 
 export function AdminLayout({
   page,
-  role,
+  user,
   onLogout,
-  unreadCount,
+  notificationControl,
   children,
 }: {
   page: AdminSection
-  role: 'admin' | 'curator'
+  user: UserProfile
   onLogout: () => void
-  unreadCount: number
+  notificationControl: ReactNode
   children: ReactNode
 }) {
-  const curator = role === 'curator'
-  const visibleSections = curator ? sections.filter((section) => section.forCurator) : sections
-  const activeSection = page === 'notifications' ? 'requests' : page
-
+  const curator = user.role !== 'admin'
+  const visibleSections =
+    user.role === 'eventCurator' ? sections.filter((section) => section.forCurator) : sections
+  const activeSection = page
   return (
     <div className="admin-shell">
       <a
         className="admin-skip"
-        href="#admin-main"
+        href="#main"
         onClick={(event) => {
           event.preventDefault()
-          document.getElementById('admin-main')?.focus()
+          document.getElementById('main')?.focus()
         }}
       >
         К основному содержанию
@@ -116,8 +129,8 @@ export function AdminLayout({
         </nav>
         <div className="admin-account">
           <div>
-            <strong>{curator ? 'Екатерина Волкова' : 'Влада Сергеевна'}</strong>
-            <small>{curator ? 'Куратор' : 'Администратор'}</small>
+            <strong>{user.name}</strong>
+            <small>{userRoleLabels[user.role]}</small>
           </div>
           <button
             type="button"
@@ -132,21 +145,14 @@ export function AdminLayout({
 
       <header className="admin-topbar">
         <span>{curator ? 'Рабочее место куратора' : 'Управление лабораторией'}</span>
-        <a
-          className="admin-icon-button staff-notification-link"
-          href="#/staff/notifications"
-          aria-current={page === 'notifications' ? 'page' : undefined}
-          aria-label={unreadCount ? `Уведомления, непрочитанных: ${unreadCount}` : 'Уведомления'}
-        >
-          <Icon name="bell" />
-          {unreadCount > 0 && (
-            <span aria-hidden="true">{unreadCount > 99 ? '99+' : unreadCount}</span>
-          )}
-        </a>
+        <div className="flex items-center gap-3">
+          <a href="#/profile">Профиль</a>
+          {notificationControl}
+        </div>
       </header>
 
       <main
-        id="admin-main"
+        id="main"
         className="admin-main"
         tabIndex={-1}
       >

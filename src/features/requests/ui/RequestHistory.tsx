@@ -2,35 +2,19 @@ import type { RequestHistoryEntry } from '../model/draft'
 import { Icon } from '../../../shared/ui/Icon'
 
 const historyTitles: Record<RequestHistoryEntry['kind'], string> = {
-  rejected: 'Заявка отклонена',
-  extension_approved: 'Продление одобрено',
-  extension_rejected: 'Продление отклонено',
-  overlap_found: 'Обнаружено пересечение дат',
   submitted: 'Заявка отправлена',
+  rejected: 'Заявка отклонена',
   approved: 'Заявка одобрена',
-  received: 'Вы отметили получение',
-  return_marked: 'Вы отметили возврат',
-  return_disputed: 'Сотрудник отметил спор по возврату',
+  received: 'Оборудование выдано',
+  return_marked: 'Возврат отмечен',
   returned: 'Сотрудник подтвердил возврат',
-  cancelled: 'Вы отменили заявку',
-  staff_cancelled: 'Сотрудник отменил заявку',
+  cancelled: 'Заявка отменена',
+  extension_approved: 'Продление одобрено',
+  extension_rejected: 'В продлении отказано',
   extension_requested: 'Вы запросили продление',
 }
 
-const staffHistoryTitles: Partial<Record<RequestHistoryEntry['kind'], string>> = {
-  received: 'Получение отмечено',
-  return_marked: 'Возврат отмечен',
-  cancelled: 'Заявка отменена',
-  extension_requested: 'Запрошено продление',
-}
-
-export function RequestHistory({
-  entries,
-  perspective = 'student',
-}: {
-  entries: RequestHistoryEntry[]
-  perspective?: 'staff' | 'student'
-}) {
+export function RequestHistory({ entries }: { entries: RequestHistoryEntry[] }) {
   return (
     <ol className="request-history">
       {entries.map((entry, index) => (
@@ -42,19 +26,18 @@ export function RequestHistory({
             {index === 0 && <Icon name="check" />}
           </span>
           <div>
-            <h3>
-              {(perspective === 'staff' && staffHistoryTitles[entry.kind]) ||
-                historyTitles[entry.kind]}
-            </h3>
-            <time dateTime={entry.at}>
-              {new Intl.DateTimeFormat('ru', {
-                day: 'numeric',
-                month: 'long',
-                year: 'numeric',
-                hour: '2-digit',
-                minute: '2-digit',
-              }).format(new Date(entry.at))}
-            </time>
+            <h3>{historyTitles[entry.kind]}</h3>
+            {entry.at && (
+              <time dateTime={entry.at}>
+                {new Intl.DateTimeFormat('ru', {
+                  day: 'numeric',
+                  month: 'long',
+                  year: 'numeric',
+                  hour: '2-digit',
+                  minute: '2-digit',
+                }).format(new Date(entry.at))}
+              </time>
+            )}
             {entry.note && <p>{entry.note}</p>}
           </div>
         </li>

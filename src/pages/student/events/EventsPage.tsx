@@ -1,5 +1,6 @@
+import { eventHours } from '../../../features/events'
 import { useState } from 'react'
-import { equipmentMocks, formatPeriod } from '../../../features/equipment'
+import { useEquipment, formatPeriod } from '../../../features/equipment'
 import type { LabEvent } from '../../../features/events'
 import { EventCalendar } from '../../../features/events/ui/EventCalendar'
 import { Icon } from '../../../shared/ui/Icon'
@@ -11,6 +12,7 @@ interface EventsPageProps {
 }
 
 export function EventsPage({ events, onChooseEquipment }: EventsPageProps) {
+  const catalog = useEquipment()
   const [month, setMonth] = useState(
     () =>
       events[0]?.range.start.slice(0, 7) ??
@@ -95,7 +97,8 @@ export function EventsPage({ events, onChooseEquipment }: EventsPageProps) {
                     Когда
                   </dt>
                   <dd>
-                    {formatPeriod(selected.range)} {selected.range.end.slice(0, 4)}
+                    {formatPeriod(selected.range)} {selected.range.end.slice(0, 4)},{' '}
+                    {eventHours(selected)}
                   </dd>
                 </div>
                 <div>
@@ -107,13 +110,11 @@ export function EventsPage({ events, onChooseEquipment }: EventsPageProps) {
                 </div>
               </dl>
               <div className="event-bookings">
-                <h3>Уже забронировали</h3>
+                <h3>Ваши бронирования</h3>
                 {selected.bookings.length ? (
                   <ul>
                     {selected.bookings.map((booking, index) => {
-                      const item = equipmentMocks.find(
-                        (equipment) => equipment.id === booking.equipmentId,
-                      )
+                      const item = catalog.find((equipment) => equipment.id === booking.equipmentId)
                       return (
                         <li key={`${booking.equipmentId}-${index}`}>
                           <a href={`#/equipment/${booking.equipmentId}`}>
@@ -128,7 +129,7 @@ export function EventsPage({ events, onChooseEquipment }: EventsPageProps) {
                     })}
                   </ul>
                 ) : (
-                  <p className="events-empty">Для этого события технику пока не забронировали.</p>
+                  <p className="events-empty">У вас нет бронирований для этого события.</p>
                 )}
               </div>
               <a

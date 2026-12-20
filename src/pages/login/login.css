@@ -45,44 +45,14 @@
     line-height: 1.65;
   }
   .login-form {
-    @apply flex flex-col;
+    @apply flex flex-col gap-4;
   }
-  .login-role-field {
-    @apply m-0 min-w-0 border-0 p-0;
+  .login-field {
+    @apply flex flex-col gap-2 text-sm font-semibold;
   }
-  .login-role-switcher {
-    @apply relative grid grid-cols-3 rounded-full bg-page p-1;
-    border: 1px solid var(--color-line);
-  }
-  .login-role-indicator {
-    @apply pointer-events-none absolute top-1 bottom-1 left-1 rounded-full;
-    inline-size: calc((100% - --spacing(2)) / 3);
-    background: #ffd0f2;
-    transition: transform 200ms ease;
-  }
-  .login-role-switcher[data-selected='curator'] .login-role-indicator {
-    transform: translateX(100%);
-  }
-  .login-role-switcher[data-selected='admin'] .login-role-indicator {
-    transform: translateX(200%);
-  }
-  .login-role-option {
-    @apply relative z-10 flex min-h-13 min-w-0 cursor-pointer items-center justify-center gap-2 rounded-full px-2 py-3 text-muted;
-    font-size: var(--text-sm);
-    transition: color 160ms ease;
-  }
-  .login-role-option .icon {
-    @apply size-4.5;
-  }
-  .login-role-option:has(input:checked) {
-    @apply font-semibold text-ink;
-  }
-  .login-role-option:has(input:focus-visible) {
-    outline: 2px var(--focus-ring-style) var(--color-ink);
-    outline-offset: 2px;
-  }
-  .login-role-option:hover {
-    @apply text-ink;
+  .login-field input {
+    @apply min-h-12 w-full min-w-0 rounded-xl bg-white p-3 text-base font-normal text-ink;
+    border: 1px solid #767d77;
   }
   .login-submit {
     @apply mt-6 flex min-h-13 w-full items-center justify-center gap-3 rounded-full border-0 px-6 py-3.5 text-ink;
@@ -166,12 +136,5 @@
   }
   .login-intro p {
     font-size: var(--text-body-sm);
-  }
-  .login-role-option {
-    @apply min-h-18 flex-col gap-1.5 px-1 py-3;
-    font-size: var(--text-xs);
-  }
-  .login-role-option .icon {
-    @apply size-5;
   }
 }

@@ -11,7 +11,7 @@ interface NotificationsPageProps {
 
 export function NotificationsPage({ notifications, onRead, onReadAll }: NotificationsPageProps) {
   const [filter, setFilter] = useState<'all' | 'unread'>('all')
-  const [notice, setNotice] = useState('')
+
   const unreadCount = notifications.filter((entry) => !entry.read).length
   const visible = notifications
     .filter((entry) => filter === 'all' || !entry.read)
@@ -48,10 +48,7 @@ export function NotificationsPage({ notifications, onRead, onReadAll }: Notifica
           type="button"
           className="account-secondary mark-all-read"
           disabled={!unreadCount}
-          onClick={() => {
-            onReadAll()
-            setNotice('Все уведомления отмечены как прочитанные.')
-          }}
+          onClick={onReadAll}
         >
           <Icon name="check" />
           Всё прочитано
@@ -61,7 +58,7 @@ export function NotificationsPage({ notifications, onRead, onReadAll }: Notifica
         className="sr-only"
         role="status"
       >
-        {notice || `Непрочитанных уведомлений: ${unreadCount}`}
+        {`Непрочитанных уведомлений: ${unreadCount}`}
       </p>
       {visible.length ? (
         <section
@@ -96,15 +93,26 @@ export function NotificationsPage({ notifications, onRead, onReadAll }: Notifica
                     </div>
                   </div>
                   <time dateTime={notification.at}>{notification.dateLabel}</time>
-                  <a
-                    href={`#/requests/${notification.requestId}`}
-                    className="notification-link"
-                    aria-label={`Посмотреть заявку № ${notification.requestId}`}
-                    onClick={() => onRead(notification.id)}
-                  >
-                    Посмотреть заявку
-                    <Icon name="arrow" />
-                  </a>
+                  {notification.requestId ? (
+                    <a
+                      href={`#/requests/${notification.requestId}`}
+                      className="notification-link"
+                      aria-label={`Посмотреть заявку № ${notification.requestId}`}
+                      onClick={() => onRead(notification.id)}
+                    >
+                      Посмотреть заявку
+                      <Icon name="arrow" />
+                    </a>
+                  ) : (
+                    !notification.read && (
+                      <button
+                        className="notification-link"
+                        onClick={() => onRead(notification.id)}
+                      >
+                        Прочитано
+                      </button>
+                    )
+                  )}
                 </li>
               )
             })}

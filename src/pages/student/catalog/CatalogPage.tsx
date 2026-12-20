@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import {
-  categories,
-  type Equipment,
+  useAvailability,
+  useEquipment,
+  type DateRange,
   filterEquipment,
   EquipmentCard,
   type Category,
@@ -13,7 +14,8 @@ import type { LabEvent } from '../../../features/events'
 
 interface CatalogPageProps {
   event?: LabEvent
-  equipment: Equipment[]
+  range: DateRange
+  onRange: (range: DateRange) => void
 }
 
 const dateFormatter = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'long' })
@@ -34,14 +36,19 @@ function getDateLabel(start: string, end: string) {
   return `${formatDate(start)} – ${formatDate(end)}`
 }
 
-export function CatalogPage({ event, equipment }: CatalogPageProps) {
+export function CatalogPage({ event, range, onRange }: CatalogPageProps) {
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState<Category>('Все')
   const [sector, setSector] = useState('')
   const [sort, setSort] = useState('available')
-  const [startDate, setStartDate] = useState(event?.range.start ?? '')
-  const [endDate, setEndDate] = useState(event?.range.end ?? '')
-  const items = filterEquipment(equipment, query, category, sector, sort)
+  const { start: startDate, end: endDate } = range
+  const setStartDate = (start: string) => onRange({ ...range, start })
+  const setEndDate = (end: string) => onRange({ ...range, end })
+  const catalog = useEquipment()
+  const categories = ['Все', ...new Set(catalog.map((item) => item.category))]
+  const sectors = [...new Set(catalog.flatMap((item) => item.sectors))]
+  const { items: available, error, pending } = useAvailability(range)
+  const items = filterEquipment(available, query, category, sector, sort)
   const dateLabel = getDateLabel(startDate, endDate)
 
   function clearFilters() {
@@ -49,8 +56,7 @@ export function CatalogPage({ event, equipment }: CatalogPageProps) {
     setCategory('Все')
     setSector('')
     setSort('available')
-    setStartDate('')
-    setEndDate('')
+    onRange({ start: '', end: '' })
   }
 
   return (
@@ -104,16 +110,9 @@ export function CatalogPage({ event, equipment }: CatalogPageProps) {
               onChange={(event) => setSector(event.target.value)}
             >
               <option value="">Все места хранения</option>
-              {[...new Set(equipment.map((item) => item.sector).filter(Boolean))]
-                .sort()
-                .map((value) => (
-                  <option
-                    key={value}
-                    value={value}
-                  >
-                    Сектор {value}
-                  </option>
-                ))}
+              {sectors.map((name) => (
+                <option key={name}>{name}</option>
+              ))}
             </select>
             <Icon name="chevron" />
           </label>
@@ -203,7 +202,9 @@ export function CatalogPage({ event, equipment }: CatalogPageProps) {
         >
           Найдено: {items.length}
         </span>
-        {items.length ? (
+        {pending || error ? (
+          <p role="status">{error || 'Проверяем доступность…'}</p>
+        ) : items.length ? (
           <div className="equipment-grid">
             {items.map((item) => (
               <EquipmentCard

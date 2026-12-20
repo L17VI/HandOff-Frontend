@@ -1,18 +1,15 @@
 import { formatPeriod } from '../../features/equipment'
-import { getPendingConflicts } from '../../features/requests/model/staffRequest'
 import { MetricContent } from './ui/MetricContent'
 import { Icon, type IconName } from '../../shared/ui/Icon'
 import { Modal } from '../../shared/ui/Modal'
 import {
   attentionLabels,
+  getPendingConflicts,
   getOverviewEntries,
   getOverviewAttention,
   type LabMetric,
   type OverviewRequest,
-} from '../../features/lab-overview/overviewMocks'
-import type { InventoryItem } from '../../features/equipment/model/inventory'
-import type { EquipmentEditorProps } from './EquipmentEditor'
-
+} from '../../features/lab-overview/overview'
 interface Metric {
   key: LabMetric
   title: string
@@ -26,38 +23,25 @@ const metrics: Metric[] = [
   { key: 'dispute', title: 'Споры по возврату', icon: 'info' },
 ]
 
-function equipmentName(request: OverviewRequest, inventory: InventoryItem[]) {
-  return inventory.find((item) => item.id === request.equipmentIds[0])?.name ?? 'Оборудование'
+function equipmentName(request: OverviewRequest) {
+  return request.items.map((item) => item.name).join(', ')
 }
-
-function RequestSummary({
-  request,
-  inventory,
-}: {
-  request: OverviewRequest
-  inventory: InventoryItem[]
-}) {
+function RequestSummary({ request }: { request: OverviewRequest }) {
   return (
     <a
       className="admin-request-card-link"
       href={`#/staff/${request.status === 'dispute' ? 'returns' : 'requests'}/${request.id}`}
-      aria-label={`Открыть заявку № ${request.id}, ${request.requester}`}
+      aria-label={`Открыть заявку № ${request.id}, ${request.applicant}`}
     >
       <div className="admin-request-card-copy">
         <strong>
-          № {request.id} / {equipmentName(request, inventory)}
+          № {request.id} / {equipmentName(request)}
         </strong>
         <span>
-          {request.requester} / {formatPeriod(request.range)}
+          {request.applicant} / {formatPeriod(request.range)}
         </span>
-        {request.note && <span>{request.note}</span>}
-        {request.ownerApproval && (
-          <span>
-            {request.ownerApproval === 'confirmed'
-              ? 'Владелец согласовал'
-              : 'Согласование отложено'}
-          </span>
-        )}
+        {request.comment && <span>{request.comment}</span>}
+        {request.ownerApproval && <span>Нужно согласование владельца</span>}
         <span className="admin-request-card-action">Открыть заявку</span>
       </div>
       <span
@@ -73,11 +57,9 @@ function RequestSummary({
 function OverviewMetric({
   metric: { key, title, icon },
   requests,
-  inventory,
 }: {
   metric: Metric
   requests: OverviewRequest[]
-  inventory: InventoryItem[]
 }) {
   const entries = getOverviewEntries(key, requests)
 
@@ -98,10 +80,7 @@ function OverviewMetric({
         <ul className="admin-dialog-list">
           {entries.map((request) => (
             <li key={request.id}>
-              <RequestSummary
-                request={request}
-                inventory={inventory}
-              />
+              <RequestSummary request={request} />
             </li>
           ))}
         </ul>
@@ -112,19 +91,9 @@ function OverviewMetric({
   )
 }
 
-export function LabOverviewPage({
-  inventory,
-  requests,
-}: Pick<EquipmentEditorProps, 'inventory'> & { requests: OverviewRequest[] }) {
+export function LabOverviewPage({ requests }: { requests: OverviewRequest[] }) {
   return (
     <>
-      <header className="admin-page-heading">
-        <div>
-          <h1>Обзор лаборатории</h1>
-          <p>Что требует решения и у кого сейчас оборудование.</p>
-        </div>
-      </header>
-
       <section
         className="admin-metrics"
         aria-label="Состояние лаборатории"
@@ -135,7 +104,6 @@ export function LabOverviewPage({
               key={metric.key}
               metric={metric}
               requests={requests}
-              inventory={inventory}
             />
           ))}
         </div>
@@ -169,7 +137,7 @@ export function LabOverviewPage({
                 if (!attention) {
                   return null
                 }
-                const item = inventory.find((entry) => entry.id === request.equipmentIds[0])
+
                 const related = getPendingConflicts(request, requests)[0]
                 return (
                   <tr
@@ -181,16 +149,8 @@ export function LabOverviewPage({
                       role="rowheader"
                     >
                       <div className="admin-equipment">
-                        {item?.image && (
-                          <img
-                            src={item.image}
-                            alt=""
-                            width="48"
-                            height="36"
-                          />
-                        )}
                         <div>
-                          <strong>{equipmentName(request, inventory)}</strong>
+                          <strong>{equipmentName(request)}</strong>
                           <small>
                             № {request.id}
                             {related && ` и № ${related.id}`}
@@ -200,7 +160,7 @@ export function LabOverviewPage({
                             >
                               Открыть заявку
                             </a>
-                            {request.note && ` / ${request.note}`}
+                            {request.comment && ` / ${request.comment}`}
                           </small>
                         </div>
                       </div>
@@ -209,8 +169,8 @@ export function LabOverviewPage({
                       role="cell"
                       data-label="Ответственный"
                     >
-                      {request.requester}
-                      {related && `, ${related.requester}`}
+                      {request.applicant}
+                      {related && `, ${related.applicant}`}
                     </td>
                     <td
                       role="cell"
@@ -238,17 +198,11 @@ export function LabOverviewPage({
                       >
                         <ul className="admin-dialog-list">
                           <li>
-                            <RequestSummary
-                              request={request}
-                              inventory={inventory}
-                            />
+                            <RequestSummary request={request} />
                           </li>
                           {related && (
                             <li>
-                              <RequestSummary
-                                request={related}
-                                inventory={inventory}
-                              />
+                              <RequestSummary request={related} />
                             </li>
                           )}
                         </ul>

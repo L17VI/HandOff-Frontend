@@ -1,4 +1,3 @@
-export { eventMocks } from './mocks/events'
 export type { LabEvent } from './model/event'
-export { LabEventsContext, useLabEvents } from './model/useLabEvents'
+export * from './api/events'
 export { eventKindLabels } from './model/event'

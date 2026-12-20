@@ -1,8 +1,12 @@
-import { equipmentMocks, formatPeriod, type DateRange } from '../../equipment'
-import { eventMocks, type LabEvent } from '../../events'
+import { type Equipment, placeholder, formatPeriod, type DateRange } from '../../equipment'
+
 import type { StudentRequest } from './draft'
 
 export const requestStatusLabels: Record<StudentRequest['status'], string> = {
+  overdue: 'Просрочено',
+  expired: 'Срок истёк',
+  resolved: 'Проблемы решены',
+  dispute: 'Спор',
   pending: 'На рассмотрении',
   approved: 'Можно забирать',
   issued: 'У вас',
@@ -10,10 +14,13 @@ export const requestStatusLabels: Record<StudentRequest['status'], string> = {
   rejected: 'Отклонено',
   cancelled: 'Отменено',
   return_pending: 'Возврат на проверке',
-  dispute: 'Спор по возврату',
 }
 
 export const requestStatusHints: Record<StudentRequest['status'], string> = {
+  overdue: 'Верните комплект в лабораторию.',
+  expired: 'Срок получения истёк.',
+  resolved: 'Все замечания по возврату закрыты.',
+  dispute: 'Уточните состояние возврата в лаборатории.',
   pending: 'Оборудование будет забронировано после одобрения куратора.',
   approved: 'Заявка одобрена. Получите комплект в лаборатории.',
   issued: 'Комплект у вас. Верните его до указанной даты.',
@@ -21,7 +28,6 @@ export const requestStatusHints: Record<StudentRequest['status'], string> = {
   rejected: 'Заявка отклонена. Подберите другое оборудование или даты.',
   cancelled: 'Заявка отменена, оборудование не зарезервировано.',
   return_pending: 'Вы отметили возврат. Сотрудник лаборатории проверит комплект.',
-  dispute: 'Сотрудник обнаружил расхождение при возврате.',
 }
 
 export const requestTabs = [
@@ -38,26 +44,29 @@ export function matchesRequestTab(request: StudentRequest, tab: RequestTab) {
   return (
     tab === 'all' ||
     (tab === 'completed'
-      ? ['returned', 'rejected', 'cancelled'].includes(request.status)
-      : request.status === tab || (tab === 'return_pending' && request.status === 'dispute'))
+      ? ['resolved', 'expired', 'returned', 'rejected', 'cancelled'].includes(request.status)
+      : (tab === 'issued' && request.status === 'overdue') || request.status === tab)
   )
 }
 
-export function filterRequests(
-  requests: StudentRequest[],
-  tab: RequestTab,
-  query: string,
-  events: LabEvent[] = eventMocks,
-) {
+export function getRequestEquipment(request: StudentRequest, catalog: Equipment[]) {
+  return request.items.map((item) => {
+    const model = catalog.find((entry) => entry.id === item.id)
+    return {
+      ...item,
+      image: model?.image ?? placeholder,
+      location: model?.location ?? 'Место не указано',
+      inCatalog: Boolean(model),
+    }
+  })
+}
+export function filterRequests(requests: StudentRequest[], tab: RequestTab, query: string) {
   const search = query.trim().toLocaleLowerCase('ru')
   return requests.filter((request) => {
-    const event = events.find((entry) => entry.id === request.eventId)
-    const equipmentNames = request.equipmentIds
-      .map((id) => equipmentMocks.find((item) => item.id === id)?.name || '')
-      .join(' ')
+    const equipmentNames = request.items.map((item) => item.name).join(' ')
     return (
       matchesRequestTab(request, tab) &&
-      `${request.id} ${event?.name || ''} ${equipmentNames}`
+      `${request.id} ${request.eventName} ${equipmentNames}`
         .toLocaleLowerCase('ru')
         .includes(search)
     )

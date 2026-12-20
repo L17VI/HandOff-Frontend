@@ -1,44 +1,46 @@
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
-import {
-  blocksBookingAfterReturn,
-  reviewReturn,
-} from '../src/features/requests/model/staffReturn.ts'
-
-const submittedAt = '2026-11-30T14:20:00+10:00'
-const reviewedAt = '2026-11-30T15:00:00+10:00'
-const returnedAt = '2026-11-30T16:00:00+10:00'
-const request = {
-  status: 'return_pending',
-  equipmentIds: ['035', '028'],
-  returnReport: { returnedEquipmentIds: ['035'], issue: 'Кабель не вернули.', submittedAt },
-  history: [{ kind: 'return_marked', at: submittedAt }],
-}
-const incomplete = { '035': 'present', '028': 'missing' }
-const complete = { '035': 'present', '028': 'present' }
-const confirm = { type: 'confirm' }
-const dispute = { type: 'dispute', issue: 'incomplete', comment: 'Кабеля нет в коробке.' }
-
-test('нельзя подтвердить неполный или непроверенный комплект', () => {
-  assert.ok(reviewReturn(request, incomplete, confirm, reviewedAt).error)
-  assert.ok(reviewReturn(request, { '035': 'present' }, confirm, reviewedAt).error)
-  assert.ok(reviewReturn(request, complete, dispute, reviewedAt).error)
-  assert.ok(reviewReturn(request, incomplete, { ...dispute, comment: '  ' }, reviewedAt).error)
+import { test, after } from 'node:test'
+import { createServer } from 'vite'
+const server = await createServer({
+  server: { middlewareMode: true, ws: false },
+  appType: 'custom',
 })
-
-test('спор сохраняет отметку студента и блокирует бронь отсутствующей позиции до сверки', () => {
-  const disputed = reviewReturn(request, incomplete, dispute, reviewedAt).request
-  assert.equal(disputed.status, 'dispute')
-  assert.equal(disputed.returnReport, request.returnReport)
-  assert.equal(blocksBookingAfterReturn(disputed, '028'), true)
-  assert.equal(blocksBookingAfterReturn(disputed, '035'), false)
-
-  const returned = reviewReturn(disputed, complete, confirm, returnedAt).request
-  assert.equal(returned.status, 'returned')
-  assert.equal(blocksBookingAfterReturn(returned, '028'), false)
-  assert.deepEqual(
-    returned.history.map(({ kind }) => kind),
-    ['returned', 'return_disputed', 'return_marked'],
-  )
-  assert.ok(reviewReturn(returned, complete, confirm, returnedAt).error)
+after(() => server.close())
+const { decide } = await server.ssrLoadModule('/src/features/requests/api/staff.ts')
+const { readRequest } = await server.ssrLoadModule('/src/features/requests/api/requests.ts')
+const request = { id: '1', units: [{ id: '45' }, { id: '46' }] }
+test('нельзя подтвердить непроверенный комплект', async () => {
+  const form = new FormData()
+  form.append('checkedUnit', '45')
+  await assert.rejects(decide(request, 'verify', form), /каждый экземпляр/)
+})
+test('замечания должны относиться к выданной технике', async () => {
+  const form = new FormData()
+  for (const [key, value] of Object.entries({
+    unit: '99',
+    description: 'Царапина',
+    issueType: 'DAMAGE',
+    photos: '',
+  })) {
+    form.append(key, value)
+  }
+  await assert.rejects(decide(request, 'report', form), /выберите экземпляр/)
+})
+test('спор отображается решённым только после закрытия всех замечаний', () => {
+  const issue = { unitId: 45, id: 1, isResolved: true, description: 'Повреждение' }
+  const row = {
+    id: 1,
+    status: 'DISPUTE',
+    createdAt: '2027-01-01',
+    startDate: '2027-01-02',
+    endDate: '2027-01-03',
+    items: [],
+    purpose: 'Показ',
+    usageLocation: 'Зал',
+    extensions: [],
+    returnIssues: [issue, { ...issue, id: 2, isResolved: false }],
+  }
+  assert.equal(readRequest(row).status, 'dispute')
+  row.returnIssues[1].isResolved = true
+  assert.equal(readRequest(row).status, 'resolved')
 })

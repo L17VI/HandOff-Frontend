@@ -1,15 +1,16 @@
-import { equipmentMocks } from '../../equipment'
-import { useLabEvents } from '../../events'
+import { EquipmentImage, useEquipment } from '../../equipment'
 import { Icon } from '../../../shared/ui/Icon'
 import type { StudentRequest } from '../model/draft'
-import { requestStatusLabels, requestStatusHints, formatRequestPeriod } from '../model/presentation'
+import {
+  getRequestEquipment,
+  requestStatusLabels,
+  requestStatusHints,
+  formatRequestPeriod,
+} from '../model/presentation'
 
 export function StudentRequestCard({ request }: { request: StudentRequest }) {
-  const equipment = request.equipmentIds.flatMap((id) =>
-    equipmentMocks.filter((item) => item.id === id),
-  )
-  const labEvents = useLabEvents()
-  const event = labEvents.find((entry) => entry.id === request.eventId)
+  const catalog = useEquipment()
+  const equipment = getRequestEquipment(request, catalog)
   return (
     <article
       className="student-request-card"
@@ -28,7 +29,7 @@ export function StudentRequestCard({ request }: { request: StudentRequest }) {
               className="open-request-link"
               href={`#/requests/${request.id}`}
             >
-              {event?.name}
+              {request.eventName}
             </a>
           </h2>
           <div className="request-kit-preview">
@@ -37,7 +38,7 @@ export function StudentRequestCard({ request }: { request: StudentRequest }) {
               aria-hidden="true"
             >
               {equipment.map((item) => (
-                <img
+                <EquipmentImage
                   key={item.id}
                   src={item.image}
                   alt=""
@@ -70,19 +71,19 @@ export function StudentRequestCard({ request }: { request: StudentRequest }) {
           <ul className="submitted-equipment">
             {equipment.map((item) => (
               <li key={item.id}>
-                <img
+                <EquipmentImage
                   src={item.image}
                   alt=""
                   width="56"
                   height="44"
                 />
                 <div>
-                  <a href={`#/equipment/${item.id}`}>{item.name}</a>
+                  {item.inCatalog ? <a href={`#/equipment/${item.id}`}>{item.name}</a> : item.name}
                   <p>
-                    Инв. № {item.id} / {item.location}
+                    Модель № {item.id} / {item.location}
                   </p>
                 </div>
-                <span>1 шт.</span>
+                <span>{item.quantity} шт.</span>
               </li>
             ))}
           </ul>

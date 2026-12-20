@@ -1,8 +1,13 @@
+import type { collectIssues } from './issues'
+import { defaultRange } from '../../equipment/model/availability'
 import type { DateRange } from '../../equipment'
 
 export interface RequestDraftData {
+  quantities?: Record<string, number>
   equipmentIds: string[]
   range: DateRange
+  usageLocationType?: 'UNIVERSITY_BUILDING' | 'EXTERNAL_VENUE' | 'OTHER'
+  taskTypeId?: string
   eventId: string
   location: string
   comment: string
@@ -10,57 +15,64 @@ export interface RequestDraftData {
 
 export interface StudentRequest extends RequestDraftData {
   id: string
+  units: { id: string; modelId: string; number: string; storage: string }[]
   status:
+    | 'overdue'
+    | 'resolved'
+    | 'dispute'
+    | 'expired'
     | 'pending'
     | 'approved'
     | 'issued'
     | 'return_pending'
-    | 'dispute'
     | 'returned'
     | 'rejected'
     | 'cancelled'
   history: RequestHistoryEntry[]
-  rejectionReason?: string
-  ownerApproval?: 'confirmed' | 'deferred'
   extension?: { requestedEnd: string; reason: string }
-  returnInspection?: { items: Record<string, ReturnItemState>; issue: ReturnIssue; comment: string }
-  returnReport?: { returnedEquipmentIds: string[]; issue: string; submittedAt: string }
+  taskName: string
+  incidents: {
+    type: string
+    photos: string[]
+    id: string
+    unitId: string
+    description: string
+    resolved: boolean
+    notes: string
+  }[]
+  rejectionReason: string
+  eventName: string
+  items: { lineId: string; id: string; name: string; quantity: number }[]
 }
-
-export type ReturnItemState = 'unchecked' | 'present' | 'missing' | 'damaged'
-export type ReturnIssue = 'incomplete' | 'damage' | 'other'
 
 export interface RequestHistoryEntry {
   kind:
     | 'submitted'
+    | 'rejected'
     | 'approved'
     | 'received'
     | 'return_marked'
-    | 'return_disputed'
     | 'returned'
     | 'cancelled'
-    | 'staff_cancelled'
     | 'extension_requested'
     | 'extension_approved'
     | 'extension_rejected'
-    | 'rejected'
-    | 'overlap_found'
-  at: string
+  at?: string
   note?: string
 }
 
 export type RequestAction =
   | { type: 'receive' }
-  | { type: 'return'; returnedEquipmentIds: string[]; issue: string }
+  | { type: 'return'; issues: ReturnType<typeof collectIssues> }
   | { type: 'cancel' }
   | { type: 'extend'; requestedEnd: string; reason: string }
 
-export type RequestErrors = Partial<Record<'start' | 'end' | 'eventId' | 'equipment', string>>
+export type RequestErrors = Partial<Record<'start' | 'end' | 'equipment', string>>
 
 export function createEmptyDraft(): RequestDraftData {
   return {
     equipmentIds: [],
-    range: { start: '', end: '' },
+    range: defaultRange(),
     eventId: '',
     location: '',
     comment: '',

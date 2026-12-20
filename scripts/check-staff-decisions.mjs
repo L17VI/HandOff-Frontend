@@ -1,74 +1,58 @@
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
+import { test, after } from 'node:test'
 import { createServer } from 'vite'
-
 const server = await createServer({
   server: { middlewareMode: true, ws: false },
   appType: 'custom',
 })
-try {
-  const { decideStaffRequest } = await server.ssrLoadModule(
-    '/src/features/requests/model/staffRequest.ts',
-  )
-  const { staffOnlyRequests } = await server.ssrLoadModule(
-    '/src/features/lab-overview/overviewMocks.ts',
-  )
-  const { inventoryMocks } = await server.ssrLoadModule(
-    '/src/features/equipment/mocks/inventory.ts',
-  )
-  const current = staffOnlyRequests.find(({ id }) => id === '049')
-  assert.ok(current?.extension)
-  const at = '2026-11-18T16:40:00+10:00'
-  const approve = { type: 'approve_extension' }
-  const reject = { type: 'reject_extension', reason: '  На эти даты уже есть бронь.  ' }
-  const apply = (requests, decision) =>
-    decideStaffRequest(requests, inventoryMocks, current.id, decision, at)
-  const anotherBooking = { ...current, id: '096', status: 'approved', extension: undefined }
-
-  test('продление проверяет только дополнительные дни и обновляет срок', () => {
-    const originalDay = {
-      ...anotherBooking,
-      range: { start: current.range.end, end: current.range.end },
-    }
-    const extraDay = { ...anotherBooking, range: { start: '2026-11-19', end: '2026-11-19' } }
-    assert.match(apply([current, extraDay], approve).error, /подтверждённая бронь/)
-    const { requests } = apply([current, originalDay], approve)
-    assert.equal(requests[0].range.end, current.extension.requestedEnd)
-    assert.equal(requests[0].extension, undefined)
-    assert.match(apply(requests, approve).error, /уже рассмотрен/)
+after(() => server.close())
+const { decide } = await server.ssrLoadModule('/src/features/requests/api/staff.ts')
+const { getPendingConflicts, getOverviewEntries } = await server.ssrLoadModule(
+  '/src/features/lab-overview/overview.ts',
+)
+const { readRequest } = await server.ssrLoadModule('/src/features/requests/api/requests.ts')
+test('пересечения учитывают даты, модель и статус заявки', () => {
+  const request = {
+    id: '1',
+    equipmentIds: ['7'],
+    status: 'pending',
+    range: { start: '2027-01-01', end: '2027-01-03' },
+  }
+  const other = { ...request, id: '2', range: { start: '2027-01-03', end: '2027-01-04' } }
+  const rows = [
+    request,
+    other,
+    { ...other, id: '3', status: 'overdue' },
+    { ...other, id: '4', equipmentIds: ['8'] },
+    { ...other, id: '5', range: { ...other.range, start: '2027-01-04' } },
+  ]
+  assert.deepEqual(getPendingConflicts(request, rows), [other])
+  assert.deepEqual(getOverviewEntries('issued', rows), [rows[2]])
+})
+test('нельзя отказать без причины или повторно одобрить продление', async () => {
+  await assert.rejects(decide({ id: '2' }, 'denyExtension', new FormData()), /пояснение/)
+  await assert.rejects(decide({ id: '2' }, 'extend', new FormData()), /рассмотрен/)
+})
+test('история решений по продлению строится из ответа сервера', () => {
+  const entry = {
+    createdAt: '2027-01-01',
+    reviewedAt: '2027-01-02',
+    reason: 'Монтаж',
+    newEndDate: '2027-01-09',
+  }
+  const request = readRequest({
+    id: 1,
+    status: 'ISSUED',
+    startDate: '2027-01-01',
+    endDate: '2027-01-05',
+    purpose: 'Монтаж',
+    usageLocation: 'Лаборатория',
+    createdAt: '2026-12-01',
+    items: [],
+    returnIssues: [],
+    extensions: [{ ...entry, status: 'REJECTED', rejectionReason: 'Занято' }],
   })
-
-  test('отказ требует причину, сохраняет её в истории и сохраняет текущий срок', () => {
-    assert.match(apply([current], { ...reject, reason: ' ' }).error, /Укажите причину/)
-    const { requests } = apply([current], reject)
-    assert.equal(requests[0].range.end, current.range.end)
-    assert.deepEqual(requests[0].history[0], {
-      kind: 'extension_rejected',
-      at,
-      note: reject.reason.trim(),
-    })
-  })
-
-  test('отмена сотрудником сохраняет причину и доступна только до выдачи', () => {
-    const pending = staffOnlyRequests.find(({ id }) => id === '043')
-    assert.ok(pending)
-    const reason = 'Оборудование нужно проверить.'
-    assert.match(
-      decideStaffRequest([pending], inventoryMocks, pending.id, { type: 'cancel', reason: ' ' }, at)
-        .error,
-      /причину/,
-    )
-    assert.match(apply([current], { type: 'cancel', reason }).error, /до выдачи/)
-    const { requests } = decideStaffRequest(
-      [pending],
-      inventoryMocks,
-      pending.id,
-      { type: 'cancel', reason },
-      at,
-    )
-    assert.equal(requests[0].status, 'cancelled')
-    assert.deepEqual(requests[0].history[0], { kind: 'staff_cancelled', at, note: reason })
-  })
-} finally {
-  await server.close()
-}
+  assert.equal(request.history[0].kind, 'extension_rejected')
+  assert.equal(request.history[0].note, 'Занято')
+  assert.equal(request.range.end, '2027-01-05')
+})

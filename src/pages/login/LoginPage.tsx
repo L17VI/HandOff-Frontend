@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { RoleSwitcher } from '../../features/auth/ui/RoleSwitcher'
-import type { DemoRole } from '../../features/auth/model/demoSession'
+import { login, message } from '../../shared/api/client'
 import { Icon } from '../../shared/ui/Icon'
 import projector from '../../shared/assets/images/projector-optoma.svg'
 import cable from '../../shared/assets/images/hdmi-cable.svg'
@@ -8,11 +7,12 @@ import monitor from '../../shared/assets/images/monitor.svg'
 import './login.css'
 
 interface LoginPageProps {
-  onSignIn: (role: DemoRole) => void
+  onSignIn: () => void
 }
 
 export function LoginPage({ onSignIn }: LoginPageProps) {
-  const [role, setRole] = useState<DemoRole>('student')
+  const [busy, setBusy] = useState(false)
+  const [notice, setNotice] = useState('')
   const headingRef = useRef<HTMLHeadingElement>(null)
 
   useEffect(() => {
@@ -22,9 +22,23 @@ export function LoginPage({ onSignIn }: LoginPageProps) {
     window.scrollTo(0, 0)
   }, [])
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    onSignIn(role)
+    if (busy) {
+      return
+    }
+    const data = new FormData(event.currentTarget)
+    setBusy(true)
+    setNotice('')
+    try {
+      await login(String(data.get('email')).trim(), String(data.get('password')))
+      window.location.hash = '/'
+      onSignIn()
+    } catch (error) {
+      setNotice(message(error))
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (
@@ -74,24 +88,45 @@ export function LoginPage({ onSignIn }: LoginPageProps) {
             >
               Вход
             </h1>
-            <p>Демоверсия без почты и пароля.</p>
+            <p>Войдите с почтой и паролем лаборатории.</p>
           </div>
           <form
             className="login-form"
-            aria-label="Вход в демоверсию"
+            aria-label="Вход"
             onSubmit={submit}
           >
-            <RoleSwitcher
-              value={role}
-              onChange={setRole}
-            />
+            <label className="login-field">
+              Электронная почта
+              <input
+                type="email"
+                name="email"
+                autoComplete="username"
+                required
+              />
+            </label>
+            <label className="login-field">
+              Пароль
+              <input
+                type="password"
+                name="password"
+                autoComplete="current-password"
+                required
+              />
+            </label>
             <button
+              disabled={busy}
               type="submit"
               className="login-submit"
             >
-              Войти
+              {busy ? 'Входим…' : 'Войти'}
               <Icon name="arrow" />
             </button>
+            <p
+              className="login-notice"
+              role="status"
+            >
+              {notice}
+            </p>
           </form>
         </div>
       </main>

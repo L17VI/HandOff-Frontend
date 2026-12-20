@@ -1,15 +1,15 @@
 import { useState } from 'react'
-import type { InventoryItem } from '../../../features/equipment/model/inventory'
 import { formatPeriod } from '../../../features/equipment'
-import type { StaffRequest } from '../../../features/requests/model/staffRequest'
-import { needsReturnReview } from '../../../features/requests/model/staffReturn'
+import type { StaffRequest } from '../../../features/requests'
+function needsReturnReview(request: StaffRequest) {
+  return request.status === 'return_pending' || request.status === 'dispute'
+}
 import { Icon } from '../../../shared/ui/Icon'
 import { AdminHeading } from '../../admin/ui/AdminHeading'
 import { AdminSelect } from '../../admin/ui/AdminSelect'
 import { AdminTable } from '../../admin/ui/AdminTable'
-import { staffRequestsHref } from '../../admin/requests/StaffQueuePage'
-import { staffReturnsHref } from './ReturnReviewPage'
-
+const staffRequestsHref = '#/requests'
+const staffReturnsHref = '#/staff/returns'
 const views = [
   { id: 'active', label: 'На руках' },
   { id: 'pickup', label: 'К выдаче' },
@@ -24,65 +24,54 @@ const statuses: Partial<Record<StaffRequest['status'] | 'overdue', string>> = {
   return_pending: 'Возврат отмечен',
   dispute: 'Спор по возврату',
   returned: 'Возвращено',
+  resolved: 'Проблемы решены',
 } as const
 
 function matchesView(request: StaffRequest, view: (typeof views)[number]['id']) {
   switch (view) {
     case 'active':
-      return request.status === 'issued' || needsReturnReview(request)
+      return (
+        request.status === 'overdue' || request.status === 'issued' || needsReturnReview(request)
+      )
     case 'pickup':
       return request.status === 'approved'
     case 'review':
       return needsReturnReview(request)
     case 'history':
-      return request.status === 'returned'
+      return request.status === 'resolved' || request.status === 'returned'
   }
 }
 
-export function StaffReturnsPage({
-  requests,
-  inventory,
-}: {
-  requests: StaffRequest[]
-  inventory: InventoryItem[]
-}) {
+export function StaffReturnsPage({ requests }: { requests: StaffRequest[] }) {
   const [view, setView] = useState<(typeof views)[number]['id']>('active')
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('')
-  const [today] = useState(() => new Intl.DateTimeFormat('sv-SE').format(new Date()))
   const rows = requests.flatMap((request) => {
     if (!matchesView(request, view)) {
       return []
     }
-    const overdue = request.status === 'issued' && (request.overdue || request.range.end < today)
-    const status = overdue ? 'overdue' : request.status
+    const status = request.status
     const statusLabel = statuses[status]
     if (!statusLabel) {
       return []
     }
-    return request.equipmentIds.map((id) => ({
+    return request.units.map((unit) => ({
       request,
-      id,
+      id: unit.number,
       status,
       statusLabel,
-      item: inventory.find((entry) => entry.id === id),
+      item: request.items.find((entry) => entry.id === unit.modelId),
     }))
   })
   const search = query.trim().toLocaleLowerCase('ru').replace(/^№\s*/, '')
   const visible = rows.filter(
     ({ request, id, status, item }) =>
       (!filter || status === filter) &&
-      `${item?.name ?? ''} ${id} ${request.id} ${request.requester}`
+      `${item?.name ?? ''} ${id} ${request.id} ${request.applicant}`
         .toLocaleLowerCase('ru')
         .includes(search),
   )
-  const flagged = requests.filter(
-    (request) =>
-      request.status === 'return_pending' &&
-      request.returnReport &&
-      (request.returnReport.issue ||
-        request.returnReport.returnedEquipmentIds.length < request.equipmentIds.length),
-  )
+  const flagged = requests.filter((request) => request.status === 'dispute')
   const firstFlagged = flagged[0]
   return (
     <>
@@ -167,19 +156,7 @@ export function StaffReturnsPage({
           {visible.map(({ item, id, request, status, statusLabel }) => {
             const extension = request.status === 'issued' && request.extension
             const review = needsReturnReview(request) || request.status === 'returned'
-            const issue = request.returnInspection?.items[id]
-            const notReported =
-              request.status === 'return_pending' &&
-              request.returnReport &&
-              !request.returnReport.returnedEquipmentIds.includes(id)
-            const label =
-              issue === 'missing' && request.status === 'dispute'
-                ? 'Не найдено'
-                : issue === 'damaged' && request.status === 'dispute'
-                  ? 'Повреждено'
-                  : notReported
-                    ? 'Не отмечено'
-                    : statusLabel
+            const label = statusLabel
             return (
               <tr
                 key={`${request.id}-${id}`}
@@ -190,12 +167,6 @@ export function StaffReturnsPage({
                   role="rowheader"
                 >
                   <div className="admin-equipment">
-                    {item?.image && (
-                      <img
-                        src={item.image}
-                        alt=""
-                      />
-                    )}
                     <div>
                       <strong>{item?.name ?? 'Оборудование'}</strong>
                       <small>Инв. № {id}</small>
@@ -206,7 +177,7 @@ export function StaffReturnsPage({
                   role="cell"
                   data-label="У кого"
                 >
-                  {request.requester}
+                  {request.applicant}
                 </td>
                 <td
                   role="cell"
@@ -226,7 +197,7 @@ export function StaffReturnsPage({
                 >
                   <span
                     className="admin-badge"
-                    data-status={notReported ? 'overlap' : status}
+                    data-status={status}
                   >
                     {label}
                   </span>
@@ -234,7 +205,7 @@ export function StaffReturnsPage({
                 <td role="cell">
                   <a
                     className="admin-card-link admin-row-action"
-                    href={`${review ? staffReturnsHref : staffRequestsHref}/${request.id}${extension ? '/extension' : ''}`}
+                    href={`${review ? staffReturnsHref : staffRequestsHref}/${request.id}`}
                     aria-label={`${review ? 'Открыть возврат' : extension ? 'Рассмотреть продление' : 'Открыть заявку'} № ${request.id}, инв. № ${id}`}
                   >
                     {needsReturnReview(request)

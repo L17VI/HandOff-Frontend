@@ -1,18 +1,23 @@
 import { useState } from 'react'
-import { eventKindLabels, useLabEvents } from '../../../features/events'
-import {
-  countsAsEventBooking,
-  type StaffRequest,
-} from '../../../features/requests/model/staffRequest'
+import type { ReactNode } from 'react'
+import { eventKindLabels, eventHours, type LabEvent } from '../../../features/events'
+import type { StaffRequest } from '../../../features/requests'
 import { formatRequestPeriod } from '../../../features/requests'
-import { Icon } from '../../../shared/ui/Icon'
+
 import { AdminHeading } from '../../admin/ui/AdminHeading'
 import { AdminTable } from '../../admin/ui/AdminTable'
 
 export const staffEventsHref = '#/staff/events'
 
-export function StaffEventsPage({ requests }: { requests: StaffRequest[] }) {
-  const events = useLabEvents()
+export function StaffEventsPage({
+  requests,
+  events,
+  children,
+}: {
+  requests: StaffRequest[]
+  events: LabEvent[]
+  children: ReactNode
+}) {
   const [today] = useState(() => new Intl.DateTimeFormat('sv-SE').format(new Date()))
   const [past, setPast] = useState(() => !events.some(({ range }) => range.end >= today))
   const visible = events
@@ -38,12 +43,7 @@ export function StaffEventsPage({ requests }: { requests: StaffRequest[] }) {
         title="Мероприятия"
         description="Ведите календарь лаборатории и смотрите, какие комплекты забронировали."
       >
-        <a
-          className="admin-primary"
-          href={`${staffEventsHref}/new`}
-        >
-          <Icon name="plus" /> Создать мероприятие
-        </a>
+        {children}{' '}
       </AdminHeading>
       <fieldset className="admin-catalog-groups">
         <legend className="sr-only">Период мероприятий</legend>
@@ -73,7 +73,9 @@ export function StaffEventsPage({ requests }: { requests: StaffRequest[] }) {
         >
           {visible.map((event) => {
             const count = requests.filter(
-              (request) => request.eventId === event.id && countsAsEventBooking(request),
+              (request) =>
+                request.eventId === event.id &&
+                ['approved', 'issued', 'overdue', 'return_pending'].includes(request.status),
             ).length
             return (
               <tr
@@ -95,7 +97,7 @@ export function StaffEventsPage({ requests }: { requests: StaffRequest[] }) {
                   role="cell"
                   data-label="Даты"
                 >
-                  {formatRequestPeriod(event.range)}
+                  {formatRequestPeriod(event.range)}, {eventHours(event)}
                 </td>
                 <td
                   role="cell"

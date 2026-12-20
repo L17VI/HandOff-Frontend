@@ -4,5 +4,6 @@ import { defineConfig } from 'vite'
 
 // https://vite.dev/config/
 export default defineConfig({
+  server: { proxy: { '/api': process.env.HANDOFF_BACKEND || 'http://localhost:8080' } },
   plugins: [react(), tailwindcss()],
 })
