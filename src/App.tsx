@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { StudentLayout } from './app/layouts/StudentLayout'
 import { CatalogPage } from './pages/student/catalog/CatalogPage'
 import { EquipmentPage } from './pages/student/equipment/EquipmentPage'
-import { equipmentMocks } from './features/equipment'
+
 import { useRequests } from './features/requests'
 import { NewRequestPage } from './pages/student/requests/NewRequestPage'
 import { RequestsPage } from './pages/student/requests/RequestsPage'
@@ -10,8 +10,8 @@ import { RequestSentPage } from './pages/student/requests/RequestSentPage'
 import { RequestDetailPage } from './pages/student/requests/RequestDetailPage'
 import { ReturnEquipmentPage } from './pages/student/requests/ReturnEquipmentPage'
 import { EventsPage } from './pages/student/events/EventsPage'
-import { eventMocks, type LabEvent } from './features/events'
-import { currentUserMock } from './features/users'
+import { type LabEvent } from './features/events'
+
 import {
   useNotifications,
   getNotificationItems,
@@ -20,28 +20,89 @@ import {
 import { NotificationsPage } from './pages/student/notifications/NotificationsPage'
 import { ProfilePage } from './pages/profile/ProfilePage'
 import { LoginPage } from './pages/login/LoginPage'
-import { useDemoSession } from './features/auth/model/demoSession'
+import { hasSession, signOut } from './shared/api/client'
+import { StudentProvider, type StudentData } from './app/StudentData'
+import { StaffApp } from './app/StaffApp'
 import './app/styles/account.css'
-
 function App() {
-  const { signedIn, signIn, signOut } = useDemoSession()
-
-  return signedIn ? <StudentApp onLogout={signOut} /> : <LoginPage onSignIn={signIn} />
+  const [signedIn, setSignedIn] = useState(hasSession)
+  const [personal, setPersonal] = useState(
+    () => hasSession() && sessionStorage.getItem('handoff:view') === 'personal',
+  )
+  function switchView() {
+    const next = !personal
+    sessionStorage.setItem('handoff:view', next ? 'personal' : 'staff')
+    window.location.hash = '/'
+    setPersonal(next)
+  }
+  useEffect(() => {
+    const reset = () => {
+      setSignedIn(false)
+      setPersonal(false)
+      sessionStorage.removeItem('handoff:view')
+    }
+    window.addEventListener('handoff:logout', reset)
+    return () => window.removeEventListener('handoff:logout', reset)
+  }, [])
+  return signedIn ? (
+    <StudentProvider
+      key={String(personal)}
+      personal={personal}
+    >
+      {(data) =>
+        data.user.role === 'student' || (personal && data.user.canBook) ? (
+          <StudentApp
+            data={data}
+            switchView={switchView}
+          />
+        ) : (
+          <StaffApp
+            switchView={switchView}
+            user={data.user}
+            initialEvents={data.events}
+          />
+        )
+      }
+    </StudentProvider>
+  ) : (
+    <LoginPage onSignIn={() => setSignedIn(true)} />
+  )
 }
-
-function StudentApp({ onLogout }: { onLogout: () => void }) {
+function StudentApp({ data, switchView }: { data: StudentData; switchView: () => void }) {
+  const { user, catalog } = data
   const [route, setRoute] = useState(() => window.location.hash)
-  const { draft, setDraft, requests, addEquipment, removeEquipment, submitRequest, actOnRequest } =
-    useRequests()
-  const { notifications, markRead, markAllRead } = useNotifications(requests)
-  const notificationItems = getNotificationItems(notifications, requests)
+  const {
+    syncError,
+    draft,
+    setDraft,
+    requests,
+    addEquipment,
+    removeEquipment,
+    submitRequest,
+    actOnRequest,
+  } = useRequests(data.requests)
+  const [range, setRange] = useState(draft.range)
+  const events = data.events.map((event) => ({
+    ...event,
+    bookings: requests
+      .filter(
+        (request) =>
+          request.eventId === event.id &&
+          ['approved', 'issued', 'overdue'].includes(request.status),
+      )
+      .flatMap((request) =>
+        request.equipmentIds.map((equipmentId) => ({ equipmentId, range: request.range })),
+      ),
+  }))
+  const { error, notifications, markRead, markAllRead } = useNotifications(requests)
+  const notificationItems = getNotificationItems(notifications)
   const routePath = route.split('?')[0]
   const isNewRequest = routePath === '#/requests/new'
   const isRequests = routePath === '#/requests'
   const isEvents = routePath === '#/events'
   const isProfile = routePath === '#/profile'
   const isNotifications = routePath === '#/notifications'
-  const catalogEvent = eventMocks.find(
+  const catalogEvent = events.find(
     (event) =>
       event.id === draft.eventId &&
       event.id === new URLSearchParams(route.split('?')[1]).get('event'),
@@ -52,7 +113,7 @@ function StudentApp({ onLogout }: { onLogout: () => void }) {
   const equipmentId = routePath.startsWith('#/equipment/')
     ? routePath.slice('#/equipment/'.length)
     : null
-  const item = equipmentMocks.find((equipment) => equipment.id === equipmentId)
+  const item = catalog.find((equipment) => equipment.id === equipmentId)
 
   function getPageTitle() {
     if (item) {
@@ -116,11 +177,13 @@ function StudentApp({ onLogout }: { onLogout: () => void }) {
   }, [route, pageTitle])
 
   function chooseEvent(event: LabEvent) {
+    setRange(event.range)
     setDraft((current) => ({
       ...current,
       eventId: event.id,
       range: { ...event.range },
       location: event.venue,
+      usageLocationType: event.kind === 'external' ? 'EXTERNAL_VENUE' : 'OTHER',
     }))
   }
 
@@ -128,9 +191,13 @@ function StudentApp({ onLogout }: { onLogout: () => void }) {
     <CatalogPage
       key={catalogEvent?.id ?? 'catalog'}
       event={catalogEvent}
+      range={range}
+      onRange={setRange}
     />
   )
-  if (isNotifications) {
+  if (routePath.startsWith('#/staff') || routePath.startsWith('#/admin')) {
+    page = <p role="alert">Этот раздел доступен сотрудникам лаборатории.</p>
+  } else if (isNotifications) {
     page = (
       <NotificationsPage
         notifications={notificationItems}
@@ -141,20 +208,25 @@ function StudentApp({ onLogout }: { onLogout: () => void }) {
   } else if (isProfile) {
     page = (
       <ProfilePage
-        user={currentUserMock}
-        onLogout={onLogout}
+        personal
+        switchView={switchView}
+        hasDraft={draft.equipmentIds.length > 0}
+        user={user}
+        onLogout={signOut}
       />
     )
   } else if (isEvents) {
     page = (
       <EventsPage
-        events={eventMocks}
+        events={events}
         onChooseEquipment={chooseEvent}
       />
     )
   } else if (isNewRequest) {
     page = (
       <NewRequestPage
+        trusted={user.trusted}
+        events={events}
         draft={draft}
         onChange={setDraft}
         onRemove={removeEquipment}
@@ -192,8 +264,12 @@ function StudentApp({ onLogout }: { onLogout: () => void }) {
         key={item.id}
         item={item}
         draftIds={draft.equipmentIds}
-        bookingRange={draft.range}
-        onAdd={addEquipment}
+        draftRange={draft.range}
+        bookingRange={range.start && range.end && range.start <= range.end ? range : draft.range}
+        onAdd={(id, period, quantity) => {
+          setRange(period)
+          addEquipment(id, period, quantity)
+        }}
       />
     ) : (
       <div className="catalog-empty">
@@ -205,7 +281,8 @@ function StudentApp({ onLogout }: { onLogout: () => void }) {
 
   return (
     <StudentLayout
-      user={currentUserMock}
+      personal
+      user={user}
       notificationControl={
         <NotificationPopover
           items={notificationItems}
@@ -216,6 +293,7 @@ function StudentApp({ onLogout }: { onLogout: () => void }) {
       draftCount={draft.equipmentIds.length}
       activeSection={getActiveSection()}
     >
+      {(error || syncError) && <p role="alert">{error || syncError}</p>}
       {page}
     </StudentLayout>
   )

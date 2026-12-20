@@ -1,12 +1,22 @@
-import { useState } from 'react'
 import { userRoleLabels, type UserProfile } from '../../features/users'
-import { ChangePasswordForm } from '../../features/auth/ui/ChangePasswordForm'
+
 import { Icon } from '../../shared/ui/Icon'
 import { Modal } from '../../shared/ui/Modal'
 import { PageHeading } from '../../shared/ui/PageHeading'
 
-export function ProfilePage({ user, onLogout }: { user: UserProfile; onLogout: () => void }) {
-  const [passwordFormKey, setPasswordFormKey] = useState(0)
+export function ProfilePage({
+  user,
+  onLogout,
+  switchView,
+  personal,
+  hasDraft,
+}: {
+  user: UserProfile
+  onLogout: () => void
+  switchView: () => void
+  personal?: boolean
+  hasDraft?: boolean
+}) {
   return (
     <div className="profile-page">
       <PageHeading
@@ -36,7 +46,11 @@ export function ProfilePage({ user, onLogout }: { user: UserProfile; onLogout: (
           </div>
           <div>
             <dt>Роль</dt>
-            <dd>{userRoleLabels[user.role]}</dd>
+            <dd>
+              {user.trusted && user.role === 'student'
+                ? 'Доверенный студент'
+                : userRoleLabels[user.role]}
+            </dd>
           </div>
         </dl>
         <div className="profile-account-note">
@@ -47,22 +61,32 @@ export function ProfilePage({ user, onLogout }: { user: UserProfile; onLogout: (
           </p>
         </div>
         <div className="profile-actions">
-          <Modal
-            title="Сменить пароль"
-            trigger={
-              <>
-                <Icon name="lock" />
-                Сменить пароль
-              </>
-            }
-            triggerClassName="account-secondary"
-            onClose={() => setPasswordFormKey((current) => current + 1)}
-          >
-            <ChangePasswordForm
-              key={passwordFormKey}
-              email={user.email}
-            />
-          </Modal>
+          {user.role !== 'student' &&
+            user.canBook &&
+            (hasDraft ? (
+              <Modal
+                title="Перейти в рабочий кабинет?"
+                trigger="Рабочий кабинет"
+                triggerClassName="account-secondary"
+              >
+                <p>При переходе черновик заявки исчезнет.</p>
+                <button
+                  className="account-primary"
+                  type="button"
+                  onClick={switchView}
+                >
+                  Перейти
+                </button>
+              </Modal>
+            ) : (
+              <button
+                className="account-secondary"
+                type="button"
+                onClick={switchView}
+              >
+                {personal ? 'Рабочий кабинет' : 'Забронировать для себя'}
+              </button>
+            ))}
           <Modal
             title="Выйти из аккаунта?"
             trigger={
@@ -74,8 +98,7 @@ export function ProfilePage({ user, onLogout }: { user: UserProfile; onLogout: (
             triggerClassName="account-secondary profile-logout"
           >
             <p className="account-help">
-              Вы вернётесь на экран входа. Черновик, изменения заявок и отметки о прочтении будут
-              сброшены.
+              Вы вернётесь на экран входа. Несохранённый черновик исчезнет.
             </p>
             <div className="account-dialog-actions">
               <button

@@ -6,10 +6,16 @@ interface StudentLayoutProps {
   children: ReactNode
   user: UserProfile
   notificationControl: ReactNode
-  activeSection?: 'catalog' | 'requests' | 'events' | 'profile' | 'notifications'
+  activeSection?: 'admin' | 'catalog' | 'requests' | 'events' | 'profile' | 'notifications'
+  personal?: boolean
   draftCount?: number
 }
 
+const staffLinks = [
+  { id: 'admin', href: '#/admin', label: 'Управление', current: 'location' },
+  { id: 'requests', href: '#/requests', label: 'Заявки', current: 'location' },
+  { id: 'events', href: '#/events', label: 'Мероприятия', current: 'page' },
+] as const
 const navigationLinks = [
   { id: 'catalog', href: '#/', label: 'Каталог', current: 'location' },
   { id: 'requests', href: '#/requests', label: 'Мои заявки', current: 'location' },
@@ -21,8 +27,11 @@ export function StudentLayout({
   user,
   notificationControl,
   activeSection = 'catalog',
+  personal = false,
   draftCount = 0,
 }: StudentLayoutProps) {
+  const staff = !personal && user.role !== 'student'
+  const links = staff ? staffLinks : navigationLinks
   const mainRef = useRef<HTMLElement>(null)
 
   function skipToContent(event: MouseEvent<HTMLAnchorElement>) {
@@ -45,7 +54,7 @@ export function StudentLayout({
         <a
           className="brand"
           href="#/"
-          aria-label="handoff, каталог"
+          aria-label={staff ? 'handoff, заявки' : 'handoff, каталог'}
         >
           <span className="brand-symbol">
             <Icon name="box" />
@@ -56,7 +65,7 @@ export function StudentLayout({
           className="student-nav"
           aria-label="Основная навигация"
         >
-          {navigationLinks.map((link) => (
+          {links.map((link) => (
             <a
               key={link.id}
               href={link.href}
@@ -93,7 +102,11 @@ export function StudentLayout({
           >
             <span className="account-text">
               <strong>{user.name}</strong>
-              <span>{userRoleLabels[user.role]}</span>
+              <span>
+                {user.trusted && user.role === 'student'
+                  ? 'Доверенный студент'
+                  : userRoleLabels[user.role]}
+              </span>
             </span>
             <span className="avatar">{user.initials}</span>
           </a>

@@ -1,7 +1,8 @@
+import { useBusyDays } from '../model/useBusyDays'
 import { useState } from 'react'
 import { Icon } from '../../../shared/ui/Icon'
 import type { Equipment } from '../model/equipment'
-import { addDays, formatDay, isBusyDate, type DateRange } from '../model/availability'
+import { addDays, formatDay, type DateRange } from '../model/availability'
 
 interface AvailabilityCalendarProps {
   item: Equipment
@@ -10,8 +11,20 @@ interface AvailabilityCalendarProps {
 }
 
 export function AvailabilityCalendar({ item, range, onChange }: AvailabilityCalendarProps) {
-  const [firstDate, setFirstDate] = useState('2026-11-09')
+  const [today] = useState(() => new Date().toISOString().slice(0, 10))
+  const [firstDate, setFirstDate] = useState(() =>
+    addDays(
+      range.start || today,
+      -((new Date((range.start || today) + 'T12:00Z').getUTCDay() + 6) % 7),
+    ),
+  )
   const dates = Array.from({ length: 21 }, (_, index) => addDays(firstDate, index))
+  const { busyDays, failed, loading } = useBusyDays(
+    item.id,
+    firstDate,
+    today,
+    item.status === 'closed',
+  )
   const firstMonth = formatDay(firstDate, { month: 'long' })
   const lastMonth = formatDay(dates[20], { month: 'long', year: 'numeric' }).replace(' г.', '')
   const title =
@@ -59,7 +72,7 @@ export function AvailabilityCalendar({ item, range, onChange }: AvailabilityCale
         aria-label="Даты получения и возврата"
       >
         {dates.map((date) => {
-          const busy = isBusyDate(item, date)
+          const busy = item.status === 'closed' || date < today || busyDays.has(date)
           const selected = date >= range.start && date <= (range.end || range.start)
           return (
             <button
@@ -68,7 +81,8 @@ export function AvailabilityCalendar({ item, range, onChange }: AvailabilityCale
               data-date={date}
               className={`calendar-day ${busy ? 'is-busy' : ''} ${selected ? 'is-selected' : ''}`}
               aria-pressed={selected}
-              aria-label={`${formatDay(date)}, ${busy ? 'занято' : 'свободно'}${selected ? ', выбрано' : ''}`}
+              aria-label={`${formatDay(date)}, ${busy ? 'недоступно' : 'выбрать'}${selected ? ', выбрано' : ''}`}
+              disabled={busy}
               onClick={() => selectDate(date)}
             >
               {Number(date.slice(-2))}
@@ -76,10 +90,19 @@ export function AvailabilityCalendar({ item, range, onChange }: AvailabilityCale
           )
         })}
       </div>
+      <p
+        role="status"
+        className="text-sm text-muted"
+      >
+        {failed
+          ? 'Часть дат не удалось проверить. Выберите период для уточнения.'
+          : loading
+            ? 'Проверяем свободные дни…'
+            : ''}
+      </p>
       <div className="calendar-legend">
         <span className="legend-selected">Выбрано</span>
-        <span className="legend-busy">Занято</span>
-        <span className="legend-free">Свободно</span>
+        <span className="legend-busy">Недоступно</span>
       </div>
       <p
         className="sr-only"

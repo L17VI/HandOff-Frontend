@@ -1,7 +1,8 @@
+import { IssueDetails } from '../../../features/requests'
 import { useEffect, useRef, useState } from 'react'
-import { equipmentMocks, formatPeriod } from '../../../features/equipment'
-import { eventMocks } from '../../../features/events'
+import { EquipmentImage, useEquipment, formatPeriod } from '../../../features/equipment'
 import {
+  getRequestEquipment,
   RequestHistory,
   RequestActionDialog,
   formatRequestPeriod,
@@ -16,17 +17,18 @@ import './request-detail.css'
 
 interface RequestDetailPageProps {
   request?: StudentRequest
-  onAction: (id: string, action: RequestAction) => string | undefined
+  onAction: (id: string, action: RequestAction) => Promise<string | undefined>
 }
 
 const actionNotices: Record<RequestAction['type'], string> = {
   receive: 'Получение отмечено. Комплект теперь у вас.',
   return: 'Возврат отмечен. Сотрудник лаборатории проверит комплект.',
   cancel: 'Заявка отменена.',
-  extend: 'Запрос продления отправлен. Текущая дата возврата пока не меняется.',
+  extend: 'Запрос на продление отправлен.',
 }
 
 export function RequestDetailPage({ request, onAction }: RequestDetailPageProps) {
+  const catalog = useEquipment()
   const [notice, setNotice] = useState('')
   const noticeRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -51,16 +53,13 @@ export function RequestDetailPage({ request, onAction }: RequestDetailPageProps)
     )
   }
 
-  const equipment = request.equipmentIds.flatMap((id) =>
-    equipmentMocks.filter((item) => item.id === id),
-  )
-  const event = eventMocks.find((entry) => entry.id === request.eventId)
+  const equipment = getRequestEquipment(request, catalog)
   const approved = request.status === 'approved'
-  const issued = request.status === 'issued'
+  const issued = ['issued', 'overdue'].includes(request.status)
   const pending = request.status === 'pending'
   const requestId = request.id
-  function act(action: RequestAction) {
-    const error = onAction(requestId, action)
+  async function act(action: RequestAction) {
+    const error = await onAction(requestId, action)
     if (!error) {
       setNotice(actionNotices[action.type])
     }
@@ -95,7 +94,7 @@ export function RequestDetailPage({ request, onAction }: RequestDetailPageProps)
           </span>
         </div>
         <p>
-          {event?.name} / {formatRequestPeriod(request.range)}
+          {request.eventName} / {formatRequestPeriod(request.range)}
         </p>
       </div>
       {notice && (
@@ -126,17 +125,30 @@ export function RequestDetailPage({ request, onAction }: RequestDetailPageProps)
             <ul className="request-kit-list">
               {equipment.map((item) => (
                 <li key={item.id}>
-                  <img
+                  <EquipmentImage
                     src={item.image}
                     alt=""
                     width="64"
                     height="52"
                   />
                   <div>
-                    <a href={`#/equipment/${item.id}`}>{item.name}</a>
-                    <p>1 шт. / {item.location}</p>
+                    {item.inCatalog ? (
+                      <a href={`#/equipment/${item.id}`}>{item.name}</a>
+                    ) : (
+                      item.name
+                    )}
+                    <p>
+                      {item.quantity} шт. / {item.location}
+                    </p>
                   </div>
-                  <span className="kit-inventory">№ {item.id}</span>
+                  <span className="kit-inventory">
+                    {request.units
+                      .filter((unit) => unit.modelId === item.id)
+                      .map(
+                        (unit) => '№ ' + unit.number + (unit.storage ? ' / ' + unit.storage : ''),
+                      )
+                      .join(', ') || 'Модель № ' + item.id}
+                  </span>
                 </li>
               ))}
             </ul>
@@ -158,7 +170,11 @@ export function RequestDetailPage({ request, onAction }: RequestDetailPageProps)
               </h2>
               <dl className="request-pickup-place">
                 <dt>{issued ? 'Куда вернуть' : 'Место'}</dt>
-                <dd>Лаборатория цифрового искусства</dd>
+                <dd>
+                  {[...new Set(request.units.map((unit) => unit.storage).filter(Boolean))].join(
+                    ' / ',
+                  ) || 'Лаборатория цифрового искусства'}
+                </dd>
               </dl>
               <p className="request-handover-instructions">
                 {issued
@@ -221,39 +237,28 @@ export function RequestDetailPage({ request, onAction }: RequestDetailPageProps)
                       ? 'Вы отметили возврат. Сотрудник проверит состав и состояние оборудования, затем закроет заявку.'
                       : request.status === 'returned'
                         ? 'Сотрудник подтвердил возврат комплекта. Заявка завершена.'
-                        : 'Эта заявка закрыта. При необходимости выберите оборудование и подайте новую.'}
+                        : request.status === 'resolved'
+                          ? 'Все замечания по возврату закрыты.'
+                          : request.status === 'dispute'
+                            ? 'Уточните состояние возврата в лаборатории.'
+                            : request.rejectionReason ||
+                              'Эта заявка закрыта. При необходимости выберите оборудование и подайте новую.'}
                 </p>
                 {pending && <div className="request-detail-actions">{actionDialog('cancel')}</div>}
               </div>
             </section>
           )}
-          {request.returnReport && (
+          {request.incidents.length > 0 && (
             <section className="request-panel return-report-panel">
-              <h2>Ваша отметка возврата</h2>
-              <ul className="return-report-items">
-                {equipment.map((item) => (
-                  <li key={item.id}>
-                    <span>{item.name}</span>
-                    <span
-                      className={
-                        request.returnReport?.returnedEquipmentIds.includes(item.id)
-                          ? 'is-returned'
-                          : 'is-not-returned'
-                      }
-                    >
-                      {request.returnReport?.returnedEquipmentIds.includes(item.id)
-                        ? 'Возврат отмечен'
-                        : 'Возврат не отмечен'}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-              {request.returnReport.issue && (
-                <div className="return-reported-issue">
-                  <h3>Описание проблемы</h3>
-                  <p>{request.returnReport.issue}</p>
+              <h2>Проблемы при возврате</h2>
+              {request.incidents.map((issue) => (
+                <div key={issue.id}>
+                  <strong>
+                    Инв. № {request.units.find((unit) => unit.id === issue.unitId)?.number}
+                  </strong>
+                  <IssueDetails issue={issue} />
                 </div>
-              )}
+              ))}
             </section>
           )}
           {(request.location || request.comment) && (

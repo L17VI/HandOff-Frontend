@@ -1,5 +1,6 @@
+import { IssueFields, collectIssues } from '../../../features/requests'
 import { useRef, useState, type FormEvent } from 'react'
-import { equipmentMocks } from '../../../features/equipment'
+import { EquipmentImage, useEquipment } from '../../../features/equipment'
 import { type RequestAction, type StudentRequest } from '../../../features/requests'
 import { Icon } from '../../../shared/ui/Icon'
 import './requests.css'
@@ -11,12 +12,13 @@ export function ReturnEquipmentPage({
   onAction,
 }: {
   request?: StudentRequest
-  onAction: (id: string, action: RequestAction) => string | undefined
+  onAction: (id: string, action: RequestAction) => Promise<string | undefined>
 }) {
+  const catalog = useEquipment()
+  const [busy, setBusy] = useState(false)
   const [returnedIds, setReturnedIds] = useState<string[]>([])
-  const [issue, setIssue] = useState('')
+
   const [error, setError] = useState('')
-  const issueRef = useRef<HTMLTextAreaElement>(null)
   const errorRef = useRef<HTMLParagraphElement>(null)
   if (!request) {
     return (
@@ -33,15 +35,19 @@ export function ReturnEquipmentPage({
       </div>
     )
   }
-  if (request.status !== 'issued') {
+  if (!['issued', 'overdue'].includes(request.status)) {
     return (
       <div className="requests-page">
         <div className="request-empty">
           <Icon name="info" />
-          <h1>{request.returnReport ? 'Возврат уже отмечен' : 'Возврат пока недоступен'}</h1>
+          <h1>
+            {['returned', 'resolved', 'dispute', 'return_pending'].includes(request.status)
+              ? 'Возврат уже отмечен'
+              : 'Возврат пока недоступен'}
+          </h1>
           <p>
-            {request.returnReport
-              ? 'Сотрудник лаборатории проверит вашу отметку.'
+            {['returned', 'resolved', 'dispute', 'return_pending'].includes(request.status)
+              ? 'Подробности доступны в заявке.'
               : 'Отметить возврат можно после получения оборудования.'}
           </p>
           <a
@@ -55,29 +61,46 @@ export function ReturnEquipmentPage({
     )
   }
 
-  const equipment = request.equipmentIds.flatMap((id) =>
-    equipmentMocks.filter((item) => item.id === id),
-  )
-  const incomplete = returnedIds.length < request.equipmentIds.length
+  const equipment = request.units.map((unit) => {
+    const item = catalog.find((entry) => entry.id === unit.modelId)
+    return {
+      ...item,
+      id: unit.id,
+      number: unit.number,
+      location: unit.storage || item?.location,
+      name: item?.name ?? 'Модель № ' + unit.modelId,
+    }
+  })
   const requestId = request.id
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (incomplete && !issue.trim()) {
-      setError('Отметьте возвращённые предметы или опишите, что случилось с остальными.')
-      issueRef.current?.focus()
+    if (busy) {
       return
     }
-    const message = onAction(requestId, {
-      type: 'return',
-      returnedEquipmentIds: returnedIds,
-      issue,
-    })
+    if (!equipment.length) {
+      setError('В заявке нет выданных экземпляров. Обратитесь в лабораторию.')
+      return
+    }
+    let issues
+    try {
+      issues = collectIssues(
+        new FormData(event.currentTarget),
+        equipment,
+        equipment.filter((item) => !returnedIds.includes(item.id)).map((item) => item.id),
+      )
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Проверьте описание проблемы.')
+      return
+    }
+    setBusy(true)
+    const message = await onAction(requestId, { type: 'return', issues })
+    setBusy(false)
     if (message) {
       setError(message)
       errorRef.current?.focus()
       return
     }
-    window.location.hash = `/requests/${requestId}`
+    window.location.assign(`#/requests/${requestId}`)
   }
   function toggle(id: string) {
     setReturnedIds((current) =>
@@ -123,7 +146,7 @@ export function ReturnEquipmentPage({
                 key={item.id}
                 className={returnedIds.includes(item.id) ? 'is-marked' : ''}
               >
-                <img
+                <EquipmentImage
                   src={item.image}
                   alt=""
                   width="64"
@@ -132,7 +155,7 @@ export function ReturnEquipmentPage({
                 <div className="return-item-description">
                   <h3>{item.name}</h3>
                   <p>1 шт. / {item.location}</p>
-                  <span>Инв. № {item.id}</span>
+                  <span>Инв. № {item.number}</span>
                 </div>
                 <label className="return-item-checkbox">
                   <input
@@ -148,32 +171,11 @@ export function ReturnEquipmentPage({
               </li>
             ))}
           </ul>
-          <div className="request-field return-issue-field">
-            <label htmlFor="return-issue">Если что-то сломалось или потерялось</label>
-            <textarea
-              ref={issueRef}
-              id="return-issue"
-              name="issue"
-              value={issue}
-              rows={4}
-              maxLength={1000}
-              required={incomplete}
-              aria-invalid={Boolean(error)}
-              aria-describedby={error ? 'return-error' : 'return-issue-help'}
-              onChange={(event) => {
-                setIssue(event.target.value)
-                setError('')
-              }}
-              placeholder="Опишите, что произошло и с каким предметом"
-            />
-            <p
-              className="field-help"
-              id="return-issue-help"
-            >
-              Если вернули не весь комплект, описание обязательно. Можно сообщить и о повреждении
-              возвращённой техники.
-            </p>
-          </div>
+          <p>
+            Если предмет повреждён или вы его не вернули, добавьте проблему и укажите инвентарный
+            номер.
+          </p>
+          <IssueFields units={request.units} />
           {error && (
             <p
               className="field-error return-form-error"
@@ -188,6 +190,7 @@ export function ReturnEquipmentPage({
           <div className="return-form-actions">
             <button
               type="submit"
+              disabled={busy}
               className="request-primary"
             >
               <Icon name="check" />

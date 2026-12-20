@@ -39,19 +39,12 @@ export function formatPeriod({ start, end }: DateRange) {
     : `${formatDay(start)} – ${formatDay(end)}`
 }
 
-function getBookedDates(item: Equipment) {
-  return item.status === 'busy'
-    ? ['2026-11-18', '2026-11-19', '2026-11-20', '2026-11-21', '2026-11-22']
-    : ['2026-11-13', '2026-11-14', '2026-11-15', '2026-11-23', '2026-11-24']
+export function defaultRange() {
+  const today = new Date().toISOString().slice(0, 10)
+  return { start: addDays(today, 2), end: addDays(today, 4) }
 }
-
-export function isBusyDate(item: Equipment, date: string) {
-  return item.status === 'closed' || getBookedDates(item).includes(date)
-}
-
 export function isRangeAvailable(item: Equipment, range: DateRange) {
-  if (!range.start || !range.end || range.end < range.start || item.status === 'closed') {
-    return false
-  }
-  return !getBookedDates(item).some((date) => date >= range.start && date <= range.end)
+  return Boolean(
+    range.start && range.end && range.start <= range.end && item.status === 'available',
+  )
 }

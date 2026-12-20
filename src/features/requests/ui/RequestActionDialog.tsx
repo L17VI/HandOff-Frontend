@@ -1,3 +1,4 @@
+import { addDays } from '../../equipment/model/availability'
 import { useId, useState, type FormEvent } from 'react'
 import { Modal } from '../../../shared/ui/Modal'
 import { Icon } from '../../../shared/ui/Icon'
@@ -27,22 +28,31 @@ const actionCopy = {
 interface RequestActionDialogProps {
   type: Exclude<RequestAction['type'], 'return'>
   request: StudentRequest
-  onAction: (action: RequestAction) => string | undefined
+  onAction: (action: RequestAction) => Promise<string | undefined>
 }
 
 export function RequestActionDialog({ type, request, onAction }: RequestActionDialogProps) {
   const id = useId()
+  const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [requestedEnd, setRequestedEnd] = useState('')
   const [reason, setReason] = useState('')
   const copy = actionCopy[type]
   const isPrimary = type === 'receive'
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (busy) {
+      return
+    }
+    const dialog = event.currentTarget.closest('dialog')
     const action: RequestAction = type === 'extend' ? { type, requestedEnd, reason } : { type }
-    const message = onAction(action)
+    setBusy(true)
+    const message = await onAction(action)
+    setBusy(false)
     if (message) {
-      event.preventDefault()
       setError(message)
+    } else {
+      dialog?.close()
     }
   }
   return (
@@ -72,7 +82,7 @@ export function RequestActionDialog({ type, request, onAction }: RequestActionDi
                 type="date"
                 required
                 autoFocus
-                min={request.range.end}
+                min={addDays(request.range.end, 1)}
                 value={requestedEnd}
                 aria-invalid={Boolean(error)}
                 aria-describedby={error ? `${id}-error` : undefined}
@@ -83,12 +93,11 @@ export function RequestActionDialog({ type, request, onAction }: RequestActionDi
               />
             </div>
             <div className="request-field">
-              <label htmlFor={`${id}-reason`}>
-                Причина <span>необязательно</span>
-              </label>
+              <label htmlFor={`${id}-reason`}>Причина продления</label>
               <textarea
                 id={`${id}-reason`}
                 name="reason"
+                required
                 rows={3}
                 maxLength={1000}
                 value={reason}
@@ -129,6 +138,7 @@ export function RequestActionDialog({ type, request, onAction }: RequestActionDi
           </button>
           <button
             type="submit"
+            disabled={busy}
             className="request-primary"
           >
             {copy.button}

@@ -1,6 +1,7 @@
+import { EquipmentImage } from '../../../features/equipment'
 import { useState } from 'react'
 import {
-  equipmentMocks,
+  useAvailability,
   AvailabilityCalendar,
   formatPeriod,
   isRangeAvailable,
@@ -13,18 +14,24 @@ import './equipment.css'
 interface EquipmentPageProps {
   item: Equipment
   draftIds: string[]
+  draftRange: DateRange
   bookingRange: DateRange
-  onAdd: (equipmentId: string, range: DateRange) => void
+  onAdd: (equipmentId: string, range: DateRange, quantity?: number) => void
 }
 
-export function EquipmentPage({ item, draftIds, bookingRange, onAdd }: EquipmentPageProps) {
+export function EquipmentPage({
+  item,
+  draftIds,
+  draftRange,
+  bookingRange,
+  onAdd,
+}: EquipmentPageProps) {
   const [range, setRange] = useState<DateRange>(bookingRange)
-  const available = isRangeAvailable(item, range)
-  const isProjector = item.category === 'Проекторы'
-  const recommended = isProjector
-    ? equipmentMocks.find((equipment) => equipment.id === '028')
-    : undefined
-  const sameRange = bookingRange.start === range.start && bookingRange.end === range.end
+  const { items, pending, error } = useAvailability(range)
+  const selected = items.find((entry) => entry.id === item.id)
+  const available = Boolean(selected && isRangeAvailable(selected, range))
+
+  const sameRange = draftRange.start === range.start && draftRange.end === range.end
   const inDraft = (id: string) => draftIds.includes(id) && sameRange
   const added = inDraft(item.id)
   const availabilityLabel =
@@ -37,14 +44,7 @@ export function EquipmentPage({ item, draftIds, bookingRange, onAdd }: Equipment
           : available
             ? 'Свободно на эти даты'
             : 'Занято на эти даты'
-  const specs = [
-    ['Разъёмы', item.description],
-    ['Состояние', 'Рабочее'],
-    ['Комплект', isProjector ? 'Проектор' : item.category === 'Мониторы' ? 'Монитор' : 'Кабель'],
-    ['Владелец', 'Личный фонд лаборатории'],
-    ['Где лежит', item.location],
-  ]
-
+  const specs = [...item.specs, ['Где лежит', item.location]]
   return (
     <div className="equipment-page">
       <a
@@ -55,13 +55,13 @@ export function EquipmentPage({ item, draftIds, bookingRange, onAdd }: Equipment
       </a>
       <div className="equipment-page-title">
         <h1>{item.name}</h1>
-        <p>{isProjector ? 'Проекционное оборудование' : item.category}</p>
+        <p>{item.category}</p>
       </div>
       <div className="equipment-detail-grid">
         <div className="equipment-detail-left">
           <div className={`equipment-photo equipment-media-${item.id}`}>
-            <span>ИНВ. № {item.id}</span>
-            <img
+            <span>Модель № {item.id}</span>
+            <EquipmentImage
               src={item.image}
               alt={item.name}
               width="560"
@@ -92,7 +92,7 @@ export function EquipmentPage({ item, draftIds, bookingRange, onAdd }: Equipment
               className={`availability-badge ${available ? 'is-available' : 'is-unavailable'}`}
               role="status"
             >
-              {availabilityLabel}
+              {error || (pending ? 'Проверяем доступность…' : availabilityLabel)}
             </span>
             <h2 id="availability-title">Доступность</h2>
             <AvailabilityCalendar
@@ -107,7 +107,7 @@ export function EquipmentPage({ item, draftIds, bookingRange, onAdd }: Equipment
               </div>
               <div>
                 <dt>В наличии</dt>
-                <dd>1 экземпляр</dd>
+                <dd>{selected?.count ?? '—'}</dd>
               </div>
             </dl>
             <div className="booking-action">
@@ -139,47 +139,56 @@ export function EquipmentPage({ item, draftIds, bookingRange, onAdd }: Equipment
               </a>
             )}
           </section>
-          {recommended && (
-            <section
-              className="detail-panel recommendation-panel"
-              aria-labelledby="recommendation-title"
-            >
-              <h2 id="recommendation-title">К проектору пригодится</h2>
-              <div className="recommendation-item">
-                <a
-                  href={`#/equipment/${recommended.id}`}
-                  aria-label={`Подробнее о ${recommended.name}`}
-                >
-                  <img
-                    src={recommended.image}
-                    alt=""
-                    width="80"
-                    height="64"
-                  />
-                </a>
-                <div>
+          {item.recommendations.map((hint) => {
+            const recommended = items.find((entry) => entry.id === hint.modelId)
+            if (!recommended) {
+              return null
+            }
+            return (
+              <section
+                key={hint.id}
+                className="detail-panel recommendation-panel"
+                aria-label={recommended.name}
+              >
+                <h2>{hint.mandatory ? 'Понадобится для работы' : 'Может пригодиться'}</h2>
+                <div className="recommendation-item">
                   <a
-                    className="recommendation-name"
                     href={`#/equipment/${recommended.id}`}
+                    aria-label={`Подробнее о ${recommended.name}`}
                   >
-                    {recommended.name}
+                    <EquipmentImage
+                      src={recommended.image}
+                      alt=""
+                      width="80"
+                      height="64"
+                    />
                   </a>
-                  <p>Для подключения ноутбука. Коробка 07.</p>
+                  <div>
+                    <a
+                      className="recommendation-name"
+                      href={`#/equipment/${recommended.id}`}
+                    >
+                      {recommended.name}
+                    </a>
+                    <p>
+                      {hint.quantity} шт. / {hint.note || recommended.description}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    className="add-accessory"
+                    disabled={
+                      !available || !isRangeAvailable(recommended, range) || inDraft(recommended.id)
+                    }
+                    onClick={() => onAdd(recommended.id, { ...range }, Number(hint.quantity))}
+                  >
+                    <Icon name={inDraft(recommended.id) ? 'check' : 'plus'} />
+                    {inDraft(recommended.id) ? 'Добавлено' : 'Добавить'}
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  className="add-accessory"
-                  disabled={
-                    !available || !isRangeAvailable(recommended, range) || inDraft(recommended.id)
-                  }
-                  onClick={() => onAdd(recommended.id, { ...range })}
-                >
-                  <Icon name={inDraft(recommended.id) ? 'check' : 'plus'} />
-                  {inDraft(recommended.id) ? 'Добавлено' : 'Добавить'}
-                </button>
-              </div>
-            </section>
-          )}
+              </section>
+            )
+          })}
         </div>
       </div>
     </div>

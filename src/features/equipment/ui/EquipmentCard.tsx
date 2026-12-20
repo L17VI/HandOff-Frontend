@@ -1,3 +1,4 @@
+import { EquipmentImage } from './EquipmentImage'
 import { Icon } from '../../../shared/ui/Icon'
 import { statusLabels, type Equipment } from '../model/equipment'
 
@@ -6,7 +7,7 @@ export function EquipmentCard({ item }: { item: Equipment }) {
     <article className="equipment-card">
       <div className={`equipment-media equipment-media-${item.id}`}>
         <span className={`status status-${item.status}`}>{statusLabels[item.status]}</span>
-        <img
+        <EquipmentImage
           src={item.image}
           alt={item.name}
           width="560"
@@ -26,7 +27,7 @@ export function EquipmentCard({ item }: { item: Equipment }) {
           className="details-link"
           aria-label={`Подробнее о ${item.name}`}
         >
-          {item.status === 'busy' ? 'Встать в очередь' : 'Подробнее'}
+          Подробнее
           <Icon name="arrow" />
         </a>
       </div>

@@ -2,6 +2,9 @@ import type { DateRange } from '../../equipment'
 
 export interface LabEvent {
   id: string
+  description: string
+  startTime: string
+  endTime: string
   name: string
   shortName: string
   range: DateRange

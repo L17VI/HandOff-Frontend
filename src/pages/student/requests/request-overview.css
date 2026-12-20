@@ -159,6 +159,7 @@
     background: #e3edf4;
     color: #355e79;
   }
+  .request-status.status-resolved,
   .request-status.status-returned,
   .request-status.status-cancelled {
     background: #ebeeeb;

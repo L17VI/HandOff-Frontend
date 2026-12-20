@@ -1,4 +1,3 @@
-import { eventMocks } from '../../../features/events'
 import {
   formatRequestPeriod,
   requestStatusLabels,
@@ -34,9 +33,15 @@ export function RequestSentPage({ request }: { request?: StudentRequest }) {
         <div className="request-sent-intro">
           <div>
             <p className="request-number">Заявка № {request.id}</p>
-            <h1 id="request-sent-title">Заявка отправлена</h1>
+            <h1 id="request-sent-title">
+              {request.status === 'approved' ? 'Заявка одобрена' : 'Заявка отправлена'}
+            </h1>
             <p className="request-sent-description">
-              Куратор рассмотрит комплект и даты. Бронь появится после одобрения.
+              {request.status === 'approved'
+                ? 'Техника зарезервирована. Инвентарные номера указаны в заявке.'
+                : request.status === 'pending'
+                  ? 'Куратор рассмотрит комплект и даты. Бронь появится после одобрения.'
+                  : 'Актуальный статус можно посмотреть в заявке.'}
             </p>
           </div>
           <span
@@ -53,7 +58,7 @@ export function RequestSentPage({ request }: { request?: StudentRequest }) {
           </div>
           <div>
             <dt>Мероприятие</dt>
-            <dd>{eventMocks.find((event) => event.id === request.eventId)?.name}</dd>
+            <dd>{request.eventName}</dd>
           </div>
         </dl>
         <span className={`request-status status-${request.status}`}>

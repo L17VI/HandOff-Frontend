@@ -166,7 +166,7 @@ export function NotificationPopover({ items, onRead, onReadAll }: NotificationPo
                 className={item.read ? '' : 'is-unread'}
               >
                 <a
-                  href={`#/requests/${item.requestId}`}
+                  href={item.requestId ? `#/requests/${item.requestId}` : '#/notifications'}
                   onClick={() => {
                     onRead(item.id)
                     close(true)

@@ -1,0 +1,88 @@
+@reference '../../index.css';
+@layer components {
+  .staff-page {
+    @apply grid min-w-0 grid-cols-1 gap-6 py-8 wrap-anywhere;
+  }
+  .staff-row {
+    @apply grid items-center gap-3 rounded-xl px-2 py-5 text-ink no-underline transition-colors hover:bg-white motion-reduce:transition-none md:grid-cols-[1fr_1.5fr_auto] md:gap-6 md:px-4;
+  }
+  .staff-row p {
+    @apply mt-1 text-sm text-muted;
+  }
+  .staff-row .request-status {
+    @apply w-fit;
+  }
+  .staff-filter {
+    @apply min-h-11 rounded-full border border-line bg-white px-4 text-sm font-semibold;
+  }
+  .staff-filter span {
+    @apply ml-1 opacity-75;
+  }
+  .staff-filter[aria-pressed='true'] {
+    @apply border-ink bg-ink text-white;
+  }
+  .staff-form {
+    @apply grid min-w-0 grid-cols-1 gap-4;
+  }
+  .staff-form label {
+    @apply grid min-w-0 grid-cols-1 gap-2 text-sm font-semibold;
+  }
+  .staff-form :is(input, textarea, select) {
+    @apply min-h-12 w-full min-w-0 rounded-xl border border-line bg-white px-3 py-2 text-base font-normal text-ink;
+  }
+  .staff-page .request-primary:disabled {
+    @apply cursor-wait opacity-60;
+  }
+}
+@layer components {
+  .management {
+    @apply items-start lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-9;
+  }
+  .admin-nav {
+    @apply flex flex-wrap gap-1 lg:sticky lg:top-5 lg:grid lg:gap-2;
+  }
+  .admin-nav a {
+    @apply rounded-2xl px-3 py-3 text-sm font-semibold text-ink no-underline hover:bg-white lg:px-4 lg:text-base;
+  }
+  .admin-nav a[aria-current] {
+    @apply bg-ink text-white;
+  }
+  .admin-record {
+    @apply grid min-w-0 grid-cols-1 content-start gap-3 rounded-3xl border border-line bg-white p-4 sm:p-6;
+  }
+  .admin-record h2 {
+    @apply text-lg font-bold;
+  }
+  .admin-record p {
+    @apply text-sm leading-relaxed text-muted;
+  }
+  .admin-actions {
+    @apply flex min-w-0 flex-wrap items-center gap-3;
+  }
+  .admin-actions > .staff-form {
+    @apply min-w-0 grow basis-45;
+  }
+  .admin-actions > .grow {
+    @apply min-w-0 basis-50;
+  }
+  .staff-form .admin-choice {
+    @apply flex min-h-11 items-center gap-3;
+  }
+  .staff-form .admin-choice input[type='checkbox'] {
+    @apply size-5 min-h-0 shrink-0 accent-accent;
+  }
+  .staff-form fieldset {
+    @apply min-w-0;
+  }
+  .staff-form button:disabled {
+    @apply cursor-wait opacity-60;
+  }
+  .staff-page .modal-header {
+    @apply mb-4;
+  }
+  @media (max-width: 1100px) {
+    .student-nav:has([href='#/admin']) {
+      @apply flex-wrap gap-x-4 gap-y-1;
+    }
+  }
+}

@@ -3,11 +3,14 @@ import { Icon } from '../../../shared/ui/Icon'
 
 const historyTitles: Record<RequestHistoryEntry['kind'], string> = {
   submitted: 'Заявка отправлена',
-  approved: 'Куратор одобрил заявку',
-  received: 'Вы отметили получение',
-  return_marked: 'Вы отметили возврат',
+  rejected: 'Заявка отклонена',
+  approved: 'Заявка одобрена',
+  received: 'Оборудование выдано',
+  return_marked: 'Возврат отмечен',
   returned: 'Сотрудник подтвердил возврат',
-  cancelled: 'Вы отменили заявку',
+  cancelled: 'Заявка отменена',
+  extension_approved: 'Продление одобрено',
+  extension_rejected: 'В продлении отказано',
   extension_requested: 'Вы запросили продление',
 }
 
@@ -24,15 +27,17 @@ export function RequestHistory({ entries }: { entries: RequestHistoryEntry[] }) 
           </span>
           <div>
             <h3>{historyTitles[entry.kind]}</h3>
-            <time dateTime={entry.at}>
-              {new Intl.DateTimeFormat('ru', {
-                day: 'numeric',
-                month: 'long',
-                year: 'numeric',
-                hour: '2-digit',
-                minute: '2-digit',
-              }).format(new Date(entry.at))}
-            </time>
+            {entry.at && (
+              <time dateTime={entry.at}>
+                {new Intl.DateTimeFormat('ru', {
+                  day: 'numeric',
+                  month: 'long',
+                  year: 'numeric',
+                  hour: '2-digit',
+                  minute: '2-digit',
+                }).format(new Date(entry.at))}
+              </time>
+            )}
             {entry.note && <p>{entry.note}</p>}
           </div>
         </li>

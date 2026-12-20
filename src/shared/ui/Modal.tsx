@@ -7,6 +7,7 @@ interface ModalProps {
   children: ReactNode
   triggerClassName?: string
   triggerLabel?: string
+  onOpen?: () => void
   onClose?: () => void
 }
 
@@ -16,6 +17,7 @@ export function Modal({
   children,
   triggerClassName,
   triggerLabel,
+  onOpen,
   onClose,
 }: ModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
@@ -37,7 +39,10 @@ export function Modal({
         type="button"
         className={triggerClassName}
         aria-label={triggerLabel}
-        onClick={() => dialogRef.current?.showModal()}
+        onClick={() => {
+          onOpen?.()
+          dialogRef.current?.showModal()
+        }}
       >
         {trigger}
       </button>
