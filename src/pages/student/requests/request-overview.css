@@ -111,9 +111,9 @@
     font-size: var(--text-sm);
     color: var(--color-ink);
   }
-  .request-list-search:focus-within {
-    outline: 2px solid var(--color-accent);
-    outline-offset: 3px;
+  .request-list-search:has(input:focus-visible) {
+    outline: 2px var(--focus-ring-style) var(--color-ink);
+    outline-offset: 2px;
   }
   .request-list-search input::placeholder {
     color: var(--color-muted);

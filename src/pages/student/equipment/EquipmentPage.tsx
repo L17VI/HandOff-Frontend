@@ -88,13 +88,15 @@ export function EquipmentPage({
             className="detail-panel availability-panel"
             aria-labelledby="availability-title"
           >
-            <span
-              className={`availability-badge ${available ? 'is-available' : 'is-unavailable'}`}
-              role="status"
-            >
-              {error || (pending ? 'Проверяем доступность…' : availabilityLabel)}
-            </span>
-            <h2 id="availability-title">Доступность</h2>
+            <div className="availability-heading">
+              <h2 id="availability-title">Доступность</h2>
+              <span
+                className={`availability-badge ${available ? 'is-available' : 'is-unavailable'}`}
+                role="status"
+              >
+                {error || (pending ? 'Проверяем доступность…' : availabilityLabel)}
+              </span>
+            </div>
             <AvailabilityCalendar
               item={item}
               range={range}
@@ -106,7 +108,7 @@ export function EquipmentPage({
                 <dd>{formatPeriod(range)}</dd>
               </div>
               <div>
-                <dt>В наличии</dt>
+                <dt>Доступно на эти даты</dt>
                 <dd>{selected?.count ?? '—'}</dd>
               </div>
             </dl>

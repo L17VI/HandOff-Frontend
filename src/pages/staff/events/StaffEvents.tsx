@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from 'react'
-import { type LabEvent, saveEvent, eventInput, eventHours } from '../../../features/events'
-import { formatRequestPeriod } from '../../../features/requests'
+import { type LabEvent, saveEvent, eventInput } from '../../../features/events'
+import type { StaffRequest } from '../../../features/requests'
+import { StaffEventPage } from './StaffEventPage'
+import { StaffEventsPage } from './StaffEventsPage'
 import { message } from '../../../shared/api/client'
 import { Modal } from '../../../shared/ui/Modal'
-import { PageHeading } from '../../../shared/ui/PageHeading'
 
 function EventEditor({ item, onSave }: { item?: LabEvent; onSave: (value: LabEvent) => void }) {
   const [busy, setBusy] = useState(false)
@@ -116,46 +117,45 @@ function EventEditor({ item, onSave }: { item?: LabEvent; onSave: (value: LabEve
   )
 }
 export function StaffEvents({
+  requests,
+  eventId,
   events,
   canEdit,
   onSave,
 }: {
+  requests: StaffRequest[]
+  eventId?: string
   events: LabEvent[]
   canEdit: boolean
   onSave: (item: LabEvent) => void
 }) {
+  const item = events.find((event) => event.id === eventId)
   return (
     <div className="staff-page">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <PageHeading
-          title="Мероприятия"
-          description="Даты и площадки для бронирования техники."
-        />
-        {canEdit && <EventEditor onSave={onSave} />}
-      </div>
-      {!events.length && <p>Мероприятий пока нет.</p>}
-      {events.map((item) => (
-        <section
-          className="request-panel flex flex-wrap items-start justify-between gap-4"
-          key={item.id}
+      {eventId ? (
+        item ? (
+          <StaffEventPage
+            event={item}
+            requests={requests}
+          >
+            {canEdit && (
+              <EventEditor
+                item={item}
+                onSave={onSave}
+              />
+            )}
+          </StaffEventPage>
+        ) : (
+          <p role="alert">Мероприятие недоступно.</p>
+        )
+      ) : (
+        <StaffEventsPage
+          events={events}
+          requests={requests}
         >
-          <div className="grid min-w-0 gap-2">
-            <h2>{item.name}</h2>
-            <p>
-              {formatRequestPeriod(item.range)}, {eventHours(item)} /{' '}
-              {item.kind === 'internal' ? 'Внутреннее' : 'Внешнее'}
-            </p>
-            <p>{item.venue}</p>
-            <p>{item.description}</p>
-          </div>
-          {canEdit && (
-            <EventEditor
-              item={item}
-              onSave={onSave}
-            />
-          )}
-        </section>
-      ))}
+          {canEdit && <EventEditor onSave={onSave} />}
+        </StaffEventsPage>
+      )}
     </div>
   )
 }

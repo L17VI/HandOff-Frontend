@@ -18,7 +18,7 @@
   }
   .events-layout {
     display: grid;
-    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
     align-items: start;
     @apply gap-6;
   }
@@ -81,48 +81,48 @@
   .event-weekdays span {
     @apply px-2;
   }
+  .events-page :focus-visible {
+    outline-color: var(--calendar-focus);
+  }
   .event-day {
-    display: flex;
-    flex-direction: column;
-    @apply min-h-20 min-w-0 rounded-2xl p-2;
-    color: var(--color-muted);
+    @apply flex min-h-23 min-w-0 flex-col gap-1 rounded-xl p-1.5 text-muted;
+  }
+  .event-day:has(> button:only-child) {
+    @apply p-0;
   }
   .event-day time {
-    align-self: flex-start;
-    font-size: var(--text-caption);
-    font-variant-numeric: tabular-nums;
-    line-height: --spacing(6);
+    @apply self-start text-lg leading-tight font-semibold tabular-nums;
+  }
+  .event-day > time {
+    @apply ps-1.5 pt-1.5;
   }
   .event-day time[aria-current] {
-    color: var(--color-accent);
-    font-weight: 750;
-    box-shadow: 0 --spacing(0.5) var(--color-accent);
-  }
-  .event-day.has-event {
-    background: #e6edef;
-    color: var(--color-ink);
-  }
-  .event-day.is-selected {
-    background: #ffd0f2;
+    @apply underline decoration-2 underline-offset-3;
   }
   .event-day button {
-    border: 0;
-    background: transparent;
-    color: inherit;
-    font-size: var(--text-xs);
-    font-weight: 650;
-    line-height: 1.4;
-    @apply ps-0 pe-0 pt-2 pb-0;
-    flex: 1;
-    overflow-wrap: anywhere;
-    @apply min-h-11;
+    @apply flex min-h-11 w-full min-w-0 flex-1 flex-col items-start justify-between gap-1 rounded-xl border bg-white p-2 text-base leading-tight font-semibold text-ink;
+    border-color: var(--calendar-border);
   }
-  .event-day:has(button:hover) {
-    box-shadow: inset 0 0 0 --spacing(0.25) #a988a0;
+  .event-day button:only-child {
+    @apply px-2.5 py-3;
   }
-  .event-continuation {
-    font-size: var(--text-tiny);
-    font-weight: 400;
+  .event-day button[aria-pressed='true'] {
+    @apply border-transparent;
+    background: var(--calendar-selected);
+  }
+  .event-day button[aria-pressed='false']:hover {
+    @apply bg-neutral-100;
+  }
+  .event-day button[aria-pressed='true']:hover {
+    background: #68e96d;
+  }
+  .event-day button:focus-visible {
+    position: relative;
+    z-index: 1;
+    outline-offset: 2px;
+  }
+  .event-day-label {
+    @apply block max-w-full truncate;
   }
   .event-calendar-legend {
     display: flex;
@@ -139,10 +139,12 @@
   .event-calendar-legend span::before {
     content: '';
     @apply h-3 w-3 rounded-sm;
-    background: #e6edef;
+    @apply border bg-white;
+    border-color: var(--calendar-border);
   }
   .event-calendar-legend .event-legend-selected::before {
-    background: #ffd0f2;
+    @apply border-transparent;
+    background: var(--calendar-selected);
   }
   .event-kind {
     display: inline-flex;
@@ -196,7 +198,6 @@
     @apply ms-0 me-0 mt-3 mb-0 p-0;
   }
   .event-bookings li {
-    @apply py-4;
     border-block-end: 1px solid var(--color-line);
   }
   .event-bookings a {
@@ -208,18 +209,20 @@
     color: inherit;
     font-size: var(--text-base);
     font-weight: 650;
-    @apply min-h-7;
+    @apply min-h-11 py-4;
   }
   .event-bookings a:hover {
-    color: var(--color-accent);
+    color: var(--calendar-focus);
+    text-decoration: underline;
+    text-underline-offset: --spacing(1);
   }
   .event-bookings a .icon {
     @apply w-4;
     color: var(--color-muted);
   }
-  .event-bookings li > span {
+  .event-bookings a span {
     display: block;
-    @apply mt-1;
+    @apply mt-1 font-normal;
     font-size: var(--text-sm);
     color: var(--color-muted);
   }
@@ -228,8 +231,8 @@
     align-items: center;
     justify-content: center;
     @apply min-h-12 gap-3 rounded-[--spacing(7)] ps-5 pe-5 pt-3 pb-3;
-    background: #ffd0f2;
-    color: var(--color-ink);
+    background: var(--color-ink);
+    color: white;
     text-decoration: none;
     font-size: var(--text-base);
     font-weight: 650;
@@ -239,7 +242,7 @@
       transform 160ms;
   }
   .event-choose:hover {
-    background: var(--color-pink);
+    background: #38433c;
     transform: translateY(--spacing(-0.25));
   }
   .event-choose:active {
@@ -305,10 +308,13 @@
     background: #f0f0f0;
   }
   .event-agenda button.is-selected {
-    background: #fff0fa;
+    box-shadow: inset 0 0 0 1px var(--calendar-border);
   }
   .event-agenda button.is-selected strong {
-    color: var(--color-accent);
+    font-weight: 700;
+  }
+  .event-agenda button.is-selected .icon {
+    color: var(--calendar-focus);
   }
   .events-empty {
     @apply py-5;
@@ -379,8 +385,11 @@
   .event-day {
     @apply p-1.5;
   }
-  .event-continuation {
-    display: none;
+  .event-day button {
+    @apply text-sm;
+  }
+  .event-day button:only-child {
+    @apply p-2;
   }
   .event-agenda button {
     grid-template-columns: --spacing(27.5) minmax(0, 1fr) --spacing(5);
@@ -420,22 +429,24 @@
     @apply gap-0.75;
   }
   .event-day {
-    @apply min-h-17 rounded-[--spacing(2.5)] p-1;
+    @apply min-h-12 rounded-lg p-0.5;
   }
-  .event-day button {
-    font-size: 0;
+  .event-day button,
+  .event-day button:only-child {
+    @apply items-center gap-0.5 rounded-lg p-1;
+  }
+  .event-day-label {
+    @apply sr-only;
   }
   .event-day button::after {
     content: '';
-    display: block;
-    @apply h-1 w-3 rounded-xs;
-    background: #54717a;
-  }
-  .event-day.is-selected button::after {
-    background: var(--color-accent);
+    @apply block size-1.5 shrink-0 rounded-full bg-current;
   }
   .event-day time {
-    font-size: var(--text-xs);
+    @apply text-base;
+  }
+  .event-day > time {
+    @apply ps-1 pt-1;
   }
   .event-weekdays span {
     @apply px-1;

@@ -1,3 +1,4 @@
+import { RequestHistory } from '../../../features/requests'
 import { IssueDetails } from '../../../features/requests'
 import { useState } from 'react'
 import { DecisionDialog, formatRequestPeriod, type StaffRequest } from '../../../features/requests'
@@ -167,6 +168,10 @@ export function ReviewPage({ request, requests, admin, onUpdate }: Props) {
               />
             </>
           )}
+          <details className="request-panel">
+            <summary className="cursor-pointer">История заявки</summary>
+            <RequestHistory entries={request.history} />
+          </details>
           {request.incidents.map((issue) => (
             <div
               key={issue.id}

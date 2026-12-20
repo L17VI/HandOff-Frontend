@@ -1,11 +1,13 @@
-import { staffStatus } from './status'
+import { QueueSummary, StaffQueuePage } from '../../admin/requests/StaffQueuePage'
+import { getPendingConflicts } from '../../../features/lab-overview/overview'
 import { useState } from 'react'
-import { formatRequestPeriod, type StaffRequest } from '../../../features/requests'
+import { type StaffRequest } from '../../../features/requests'
 import { PageHeading } from '../../../shared/ui/PageHeading'
 import { ReviewPage } from './ReviewPage'
 
 const filters = [
   ['all', 'Все'],
+  ['conflicts', 'Пересечения'],
   ['pending', 'На рассмотрении'],
   ['approved', 'К выдаче'],
   ['issued', 'Выдано'],
@@ -14,7 +16,10 @@ const filters = [
   ['dispute', 'Споры'],
   ['closed', 'Завершённые'],
 ]
-function matches(request: StaffRequest, filter: string) {
+function matches(request: StaffRequest, filter: string, conflictIds: Set<string>) {
+  if (filter === 'conflicts') {
+    return conflictIds.has(request.id)
+  }
   if (filter === 'all') {
     return true
   }
@@ -67,6 +72,11 @@ export function QueuePage({ requests, requestId, loading, admin, refresh, update
       </div>
     )
   }
+  const conflictIds = new Set(
+    requests
+      .filter((request) => getPendingConflicts(request, requests).length)
+      .map((request) => request.id),
+  )
   const needle = search.trim().toLowerCase()
   const filtered = requests.filter(
     (item) =>
@@ -87,7 +97,7 @@ export function QueuePage({ requests, requestId, loading, admin, refresh, update
         .toLowerCase()
         .includes(needle),
   )
-  const visible = filtered.filter((item) => matches(item, filter))
+  const visible = filtered.filter((item) => matches(item, filter, conflictIds))
   return (
     <div className="staff-page">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -104,6 +114,10 @@ export function QueuePage({ requests, requestId, loading, admin, refresh, update
           {loading ? 'Загружаем…' : 'Обновить'}
         </button>
       </div>
+      <QueueSummary
+        requests={filtered}
+        onSelect={setFilter}
+      />
       <div className="staff-form">
         <label>
           <span className="sr-only">Поиск по заявкам</span>
@@ -215,35 +229,18 @@ export function QueuePage({ requests, requestId, loading, admin, refresh, update
             aria-pressed={filter === id}
             onClick={() => setFilter(id)}
           >
-            {label} <span>{filtered.filter((item) => matches(item, id)).length}</span>
+            {label} <span>{filtered.filter((item) => matches(item, id, conflictIds)).length}</span>
           </button>
         ))}
       </div>
-      <ul
-        className="divide-y divide-line border-y border-line"
-        aria-busy={loading}
-      >
-        {visible.map((item) => (
-          <li key={item.id}>
-            <a
-              className="staff-row"
-              href={'#/requests/' + item.id}
-            >
-              <div>
-                <strong>
-                  № {item.id} / {item.applicant}
-                </strong>
-                <p>{item.eventName}</p>
-              </div>
-              <div>
-                <strong>{item.items.map((model) => model.name).join(', ')}</strong>
-                <p>{formatRequestPeriod(item.range)}</p>
-              </div>
-              <span className={'request-status status-' + item.status}>{staffStatus(item)}</span>
-            </a>
-          </li>
-        ))}
-      </ul>
+      <div aria-busy={loading}>
+        {visible.length > 0 && (
+          <StaffQueuePage
+            visible={visible}
+            conflictIds={conflictIds}
+          />
+        )}
+      </div>
       {!loading && !visible.length && (
         <p role="status">
           {requests.length ? 'По вашему запросу ничего не найдено.' : 'Заявок пока нет.'}

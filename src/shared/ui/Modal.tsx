@@ -50,6 +50,12 @@ export function Modal({
         ref={dialogRef}
         className="modal"
         aria-label={title}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape' && !event.defaultPrevented && !event.nativeEvent.isComposing) {
+            event.preventDefault()
+            event.currentTarget.close()
+          }
+        }}
         onClose={() => {
           triggerRef.current?.focus()
           onClose?.()

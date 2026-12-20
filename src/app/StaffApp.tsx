@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
-import { StudentLayout } from './layouts/StudentLayout'
+import { AdminLayout, type AdminSection } from './layouts/AdminLayout'
+import { StaffReturnsPage } from '../pages/staff/returns/StaffReturnsPage'
+import './styles/admin.css'
 import type { UserProfile } from '../features/users'
 import type { LabEvent } from '../features/events'
 import { useQueue } from '../features/requests'
@@ -9,7 +11,7 @@ import {
   getNotificationItems,
 } from '../features/notifications'
 import { ProfilePage } from '../pages/profile/ProfilePage'
-import { NotificationsPage } from '../pages/student/notifications/NotificationsPage'
+import { StaffNotificationsPage } from '../pages/staff/notifications/StaffNotificationsPage'
 import { QueuePage } from '../pages/staff/requests/QueuePage'
 import { StaffEvents } from '../pages/staff/events/StaffEvents'
 import { signOut } from '../shared/api/client'
@@ -25,9 +27,15 @@ export function StaffApp({
   user: UserProfile
   initialEvents: LabEvent[]
 }) {
-  const [route, setRoute] = useState(() => window.location.hash)
+  const [hash, setRoute] = useState(() => window.location.hash)
   const [events, setEvents] = useState(initialEvents)
-  const requestId = route.match(/^#\/requests\/(\d+)$/)?.[1]
+  const route = hash
+    .replace(/^#\/staff\//, '#/')
+    .replace(/^#\/admin\/catalog$/, '#/admin/models')
+    .replace(/^#\/admin\/management$/, '#/admin/units')
+  const eventId = route.match(/^#\/events\/(\d+)$/)?.[1]
+  const returns = route === '#/returns' || route.startsWith('#/returns/')
+  const requestId = route.match(/^#\/(?:requests|returns)\/(\d+)(?:\/extension)?$/)?.[1]
   const queue = useQueue(requestId)
   const limited = user.role === 'eventCurator'
   const requests = limited
@@ -42,10 +50,22 @@ export function StaffApp({
         ? 'profile'
         : route === '#/notifications'
           ? 'notifications'
-          : route === '#/events'
+          : eventId || route === '#/events'
             ? 'events'
             : 'requests'
 
+  const adminPages: AdminSection[] = [
+    'overview',
+    'users',
+    'storage',
+    'units',
+    'settings',
+    'models',
+    'categories',
+    'recommendations',
+  ]
+  const currentPage =
+    adminPages.find((id) => route === '#/admin/' + id) ?? (limited ? 'units' : 'overview')
   useEffect(() => {
     function navigate() {
       setRoute(window.location.hash)
@@ -61,10 +81,12 @@ export function StaffApp({
       requests: 'Заявки',
       notifications: 'Уведомления',
     }
-    document.title = (requestId ? 'Заявка № ' + requestId : titles[section]) + ' | handoff'
+    document.title =
+      (requestId ? 'Заявка № ' + requestId : returns ? 'Выдача и возврат' : titles[section]) +
+      ' | handoff'
     document.getElementById('main')?.focus({ preventScroll: true })
     window.scrollTo(0, 0)
-  }, [section, requestId, route])
+  }, [section, requestId, route, returns])
   function save(item: LabEvent) {
     setEvents((current) => [item, ...current.filter((entry) => entry.id !== item.id)])
     queue.refresh()
@@ -77,7 +99,9 @@ export function StaffApp({
       requestId={requestId}
     />
   )
-  if (section === 'admin' && user.role !== 'student') {
+  if (route === '#/returns') {
+    page = <StaffReturnsPage requests={requests} />
+  } else if (section === 'admin' && user.role !== 'student') {
     page = (
       <Management
         role={user.role}
@@ -96,7 +120,7 @@ export function StaffApp({
     )
   } else if (section === 'notifications') {
     page = (
-      <NotificationsPage
+      <StaffNotificationsPage
         notifications={items}
         onRead={markRead}
         onReadAll={markAllRead}
@@ -105,6 +129,8 @@ export function StaffApp({
   } else if (section === 'events') {
     page = (
       <StaffEvents
+        requests={requests}
+        eventId={eventId}
         events={limited ? events.filter((item) => user.eventIds.includes(item.id)) : events}
         canEdit={!limited}
         onSave={save}
@@ -119,9 +145,10 @@ export function StaffApp({
     )
   }
   return (
-    <StudentLayout
+    <AdminLayout
       user={user}
-      activeSection={section}
+      page={returns ? 'returns' : section === 'admin' ? currentPage : section}
+      onLogout={signOut}
       notificationControl={
         <NotificationPopover
           items={items}
@@ -144,6 +171,6 @@ export function StaffApp({
         </p>
       )}
       {page}
-    </StudentLayout>
+    </AdminLayout>
   )
 }

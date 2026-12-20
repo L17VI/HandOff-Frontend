@@ -8,16 +8,6 @@ import { Settings } from './settings/Settings'
 import { Overview } from './dashboard/Overview'
 import type { StaffRequest } from '../../features/requests'
 
-const navigation = [
-  ['overview', 'Обзор'],
-  ['users', 'Пользователи'],
-  ['models', 'Модели'],
-  ['units', 'Экземпляры'],
-  ['categories', 'Категории'],
-  ['recommendations', 'Рекомендации'],
-  ['storage', 'Хранение'],
-  ['settings', 'Правила'],
-]
 interface Props {
   route: string
   events: LabEvent[]
@@ -27,11 +17,15 @@ interface Props {
 export function Management({ route, events, role, requests }: Props) {
   const admin = role === 'admin'
   const limited = role === 'eventCurator'
-  const pages = limited ? navigation.filter(([id]) => id === 'units') : navigation
-  const current = route.split('/')[2] || pages[0][0]
+  const current = route.split('/')[2] || (limited ? 'units' : 'overview')
   function content() {
     if (current === 'units') {
-      return <Stock admin={admin} />
+      return (
+        <Stock
+          admin={admin}
+          requests={requests}
+        />
+      )
     }
     if (!limited) {
       switch (current) {
@@ -65,22 +59,8 @@ export function Management({ route, events, role, requests }: Props) {
   }
   return (
     <div className="staff-page management">
-      <nav
-        className="admin-nav"
-        aria-label="Разделы управления"
-      >
-        {pages.map(([id, label]) => (
-          <a
-            key={id}
-            href={'#/admin/' + id}
-            aria-current={current === id ? 'page' : undefined}
-          >
-            {label}
-          </a>
-        ))}
-      </nav>
       <div
-        className="min-w-0"
+        className="grid min-w-0 grid-cols-1 gap-5"
         key={current}
       >
         {content()}

@@ -104,7 +104,24 @@ export function DecisionDialog({ admin, request, action, onUpdate, issueId }: Pr
           <p>Подтвердите, что передали весь комплект и сверили номера на бирках.</p>
         )}
         {action === 'verify' && (
-          <p>Подтвердите, что приняли все предметы и проверили их состояние.</p>
+          <fieldset className="grid gap-3">
+            <legend>Проверьте каждый экземпляр</legend>
+            {request.units.map((unit) => (
+              <label
+                key={unit.id}
+                className="admin-choice"
+              >
+                <input
+                  required
+                  type="checkbox"
+                  name="checkedUnit"
+                  value={unit.id}
+                />
+                {request.items.find((item) => item.id === unit.modelId)?.name}, инв. № {unit.number}{' '}
+                на месте и исправен
+              </label>
+            ))}
+          </fieldset>
         )}
         {action === 'report' && (
           <IssueFields

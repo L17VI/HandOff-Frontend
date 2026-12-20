@@ -1,3 +1,5 @@
+import { formatRequestPeriod, type StaffRequest } from '../../../features/requests'
+import { staffStatus } from '../../staff/requests/status'
 import { useState } from 'react'
 import {
   loadStock,
@@ -122,7 +124,11 @@ function UnitEditor({ data, item, reload }: { data: StockData; item?: Unit; relo
     </Editor>
   )
 }
-export function Stock({ admin }: { admin: boolean }) {
+export function Stock({ admin, requests }: { admin: boolean; requests: StaffRequest[] }) {
+  const [group, setGroup] = useState('all')
+  const [place, setPlace] = useState('')
+  const [category, setCategory] = useState('')
+
   const [query, setQuery] = useState('')
   const [condition, setCondition] = useState('')
   return (
@@ -131,8 +137,19 @@ export function Stock({ admin }: { admin: boolean }) {
       load={admin ? loadStock : viewStock}
     >
       {(data, reload) => {
+        const places = new Map(data.units.map((item) => [item.location.id, item.location.name]))
+        const categories = new Map(
+          data.models.map((model) => [model.category.id, model.category.name]),
+        )
         const visible = data.units.filter(
           (item) =>
+            (!place || item.location.id === place) &&
+            (!category ||
+              data.models.some(
+                (model) => model.id === item.modelId && model.category.id === category,
+              )) &&
+            (group === 'all' ||
+              (group === 'blocked' ? item.blocked : item.condition === 'WRITTEN_OFF')) &&
             (!condition || item.condition === condition) &&
             [item.name, item.inventory, item.serial, item.location.name, owners[item.owner]]
               .join(' ')
@@ -141,7 +158,62 @@ export function Stock({ admin }: { admin: boolean }) {
         )
         return (
           <>
+            <fieldset className="admin-catalog-groups">
+              <legend className="sr-only">Раздел каталога</legend>
+              {[
+                ['all', 'Все позиции'],
+                ['blocked', 'Закрытые'],
+                ['written', 'Списанные'],
+              ].map(([value, label]) => (
+                <label key={value}>
+                  <input
+                    type="radio"
+                    name="inventory-group"
+                    value={value}
+                    checked={value === group}
+                    onChange={() => setGroup(value)}
+                  />
+                  <span>{label}</span>
+                </label>
+              ))}
+            </fieldset>
             <div className="admin-actions">
+              <label className="staff-form">
+                <span className="sr-only">Место хранения</span>
+                <select
+                  value={place}
+                  onChange={(event) => setPlace(event.target.value)}
+                >
+                  <option value="">Все места</option>
+                  {[...places].map(([id, name]) => (
+                    <option
+                      key={id}
+                      value={id}
+                    >
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {categories.size > 0 && (
+                <label className="staff-form">
+                  <span className="sr-only">Категория</span>
+                  <select
+                    value={category}
+                    onChange={(event) => setCategory(event.target.value)}
+                  >
+                    <option value="">Все категории</option>
+                    {[...categories].map(([id, name]) => (
+                      <option
+                        key={id}
+                        value={id}
+                      >
+                        {name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
               <Search
                 label="Модель, номер, место или владелец"
                 value={query}
@@ -199,11 +271,40 @@ export function Stock({ admin }: { admin: boolean }) {
                 </p>
                 {item.notes && <p>{item.notes}</p>}
                 {item.blocked && <strong>Бронирование закрыто. {item.reason}</strong>}
+                <details>
+                  <summary className="cursor-pointer">История бронирования</summary>
+                  <BookingHistory
+                    requests={requests.filter((request) =>
+                      request.units.some((unit) => unit.id === item.id),
+                    )}
+                  />
+                </details>
               </article>
             ))}
           </>
         )
       }}
     </Section>
+  )
+}
+
+function BookingHistory({ requests }: { requests: StaffRequest[] }) {
+  if (!requests.length) {
+    return <p>Нет доступных заявок.</p>
+  }
+  return (
+    <ul>
+      {requests.map((request) => (
+        <li key={request.id}>
+          <a
+            className="underline"
+            href={'#/requests/' + request.id}
+          >
+            № {request.id}, {request.applicant}, {formatRequestPeriod(request.range)},{' '}
+            {staffStatus(request)}
+          </a>
+        </li>
+      ))}
+    </ul>
   )
 }

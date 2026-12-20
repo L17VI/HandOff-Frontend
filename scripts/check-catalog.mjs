@@ -156,6 +156,11 @@ try {
       }
       await delay(75)
     }
+    console.log(
+      await evaluate(
+        '[location.hash,document.activeElement.tagName,document.querySelector("dialog[open]")?.ariaLabel,document.querySelector("[role=alert]")?.innerText]',
+      ),
+    )
     throw new Error('Не найден ' + selector)
   }
   async function fill(selector, value) {
@@ -203,7 +208,7 @@ try {
   await waitFor('.equipment-card')
   assert.equal(testApi.refreshCount, 1)
   await layout()
-  await click('.details-link')
+  await click('.equipment-card-link')
   const busyDay = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10)
   await waitFor('.calendar-day[data-date="' + busyDay + '"]:disabled')
   await waitFor('.add-to-request:enabled')
@@ -298,6 +303,11 @@ try {
     await waitFor('.login-page')
   }
   await loginStaff('curator')
+  await route('/staff/notifications', '[name=notification-filter]')
+  await layout()
+  await route('/staff/returns', '[name=handover-view]')
+  await layout()
+  await route('/staff/requests', '.staff-row')
   await click('.staff-page details summary')
   await fill('.staff-page details input[type=date]', '2099-01-01')
   assert.equal(await evaluate('document.querySelectorAll(".staff-row").length'), 0)
@@ -334,19 +344,11 @@ try {
   await click('.staff-page .request-primary')
   await waitFor('dialog[open] input[name=title]')
   await layout()
-  await send('Input.dispatchKeyEvent', {
-    type: 'keyDown',
-    key: 'Escape',
-    code: 'Escape',
-    windowsVirtualKeyCode: 27,
-  })
-  await send('Input.dispatchKeyEvent', {
-    type: 'keyUp',
-    key: 'Escape',
-    code: 'Escape',
-    windowsVirtualKeyCode: 27,
-  })
-  await waitFor('dialog:not([open])')
+  await evaluate('document.querySelector("dialog[open] .icon-button").focus()')
+  await evaluate(
+    'document.activeElement.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",code:"Escape",bubbles:true,cancelable:true}))',
+  )
+  await waitFor('body:not(:has(dialog[open]))')
 
   await click('.staff-page .request-primary')
   await fill('dialog[open] [name=title]', 'Монтаж')
@@ -381,6 +383,11 @@ try {
   const create = '.management .request-primary'
   const edit = '.admin-record .request-secondary'
   await adminPage('overview')
+  await waitFor('.admin-metric')
+  await click('.admin-metric')
+  await waitFor('dialog[open]')
+  await layout()
+  await click('dialog[open] .icon-button')
   await adminPage('users')
   await saveForm(
     create,
@@ -409,6 +416,11 @@ try {
   assert.deepEqual(model.specs, { zoom: 3, ports: ['USB', 'HDMI'] })
   assert.equal(model.minAdvanceHoursOverride, 0)
   await adminPage('units')
+  await click('[name=inventory-group][value=blocked]')
+  assert.equal(await evaluate('document.querySelectorAll(".admin-record").length'), 0)
+  await click('[name=inventory-group][value=all]')
+  await waitFor('.admin-record')
+
   await saveForm(
     create,
     { inventoryNumber: 'INV-72', modelId: '7', locationId: '6' },

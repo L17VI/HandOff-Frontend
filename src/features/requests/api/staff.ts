@@ -68,6 +68,12 @@ export async function decide(
     case 'reject':
       return post('reject', { rejectionReason: note })
     case 'verify':
+      if (
+        !request.units.length ||
+        request.units.some((unit) => !form.getAll('checkedUnit').includes(unit.id))
+      ) {
+        throw new Error('Проверьте каждый экземпляр перед подтверждением возврата.')
+      }
       return post('verify-return', { isComplete: true, issues: [] })
     case 'report': {
       const issues = collectIssues(form, request.units)

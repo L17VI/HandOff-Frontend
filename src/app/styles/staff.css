@@ -3,15 +3,6 @@
   .staff-page {
     @apply grid min-w-0 grid-cols-1 gap-6 py-8 wrap-anywhere;
   }
-  .staff-row {
-    @apply grid items-center gap-3 rounded-xl px-2 py-5 text-ink no-underline transition-colors hover:bg-white motion-reduce:transition-none md:grid-cols-[1fr_1.5fr_auto] md:gap-6 md:px-4;
-  }
-  .staff-row p {
-    @apply mt-1 text-sm text-muted;
-  }
-  .staff-row .request-status {
-    @apply w-fit;
-  }
   .staff-filter {
     @apply min-h-11 rounded-full border border-line bg-white px-4 text-sm font-semibold;
   }
@@ -35,18 +26,6 @@
   }
 }
 @layer components {
-  .management {
-    @apply items-start lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-9;
-  }
-  .admin-nav {
-    @apply flex flex-wrap gap-1 lg:sticky lg:top-5 lg:grid lg:gap-2;
-  }
-  .admin-nav a {
-    @apply rounded-2xl px-3 py-3 text-sm font-semibold text-ink no-underline hover:bg-white lg:px-4 lg:text-base;
-  }
-  .admin-nav a[aria-current] {
-    @apply bg-ink text-white;
-  }
   .admin-record {
     @apply grid min-w-0 grid-cols-1 content-start gap-3 rounded-3xl border border-line bg-white p-4 sm:p-6;
   }

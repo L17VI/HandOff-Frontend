@@ -44,17 +44,12 @@
   .account-primary:hover {
     background: var(--color-pink);
   }
-  .account-secondary:hover {
+  .account-secondary:hover:not(:disabled) {
     background: #f4f4f4;
-    border-color: #b4bab6;
   }
   .account-secondary:disabled {
     opacity: 0.55;
     cursor: default;
-  }
-  .account-secondary:disabled:hover {
-    background: white;
-    border-color: var(--color-line);
   }
   .notification-button {
     position: relative;

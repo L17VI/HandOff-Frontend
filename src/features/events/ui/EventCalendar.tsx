@@ -89,15 +89,14 @@ export function EventCalendar({
           return (
             <div
               key={date}
-              className={`event-day ${dayEvents.length ? 'has-event' : ''} ${dayEvents.some((event) => event.id === selectedId) ? 'is-selected' : ''}`}
+              className={`event-day ${dayEvents.some((event) => event.id === selectedId) ? 'is-selected' : ''}`}
             >
-              <time
-                dateTime={date}
-                aria-current={date === today ? 'date' : undefined}
-                aria-label={formatDay(date)}
-              >
-                {date.slice(-2)}
-              </time>
+              {dayEvents.length !== 1 && (
+                <EventDayDate
+                  date={date}
+                  current={date === today}
+                />
+              )}
               {dayEvents.map((event) => (
                 <button
                   key={event.id}
@@ -106,15 +105,13 @@ export function EventCalendar({
                   aria-label={`${formatDay(date)}: ${event.name}`}
                   onClick={() => onSelect(event.id)}
                 >
-                  {date === event.range.start ||
-                  date === first ||
-                  new Date(`${date}T12:00:00Z`).getUTCDay() === 1 ? (
-                    event.shortName
-                  ) : (
-                    <span className="event-continuation">
-                      Продолжение<span className="sr-only">: {event.shortName}</span>
-                    </span>
+                  {dayEvents.length === 1 && (
+                    <EventDayDate
+                      date={date}
+                      current={date === today}
+                    />
                   )}
+                  <span className="event-day-label">{event.shortName}</span>
                 </button>
               ))}
             </div>
@@ -126,5 +123,17 @@ export function EventCalendar({
         <span>Другие события</span>
       </div>
     </section>
+  )
+}
+
+function EventDayDate({ date, current }: { date: string; current: boolean }) {
+  return (
+    <time
+      dateTime={date}
+      aria-current={current ? 'date' : undefined}
+      aria-label={formatDay(date)}
+    >
+      {Number(date.slice(-2))}
+    </time>
   )
 }
