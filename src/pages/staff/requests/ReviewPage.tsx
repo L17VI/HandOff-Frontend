@@ -170,7 +170,10 @@ export function ReviewPage({ request, requests, admin, onUpdate }: Props) {
           )}
           <details className="request-panel">
             <summary className="cursor-pointer">История заявки</summary>
-            <RequestHistory entries={request.history} />
+            <RequestHistory
+              requestId={request.id}
+              entries={request.history}
+            />
           </details>
           {request.incidents.map((issue) => (
             <div

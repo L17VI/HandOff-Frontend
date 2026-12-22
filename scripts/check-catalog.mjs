@@ -199,7 +199,22 @@ try {
     })
   }
   assert.equal(await evaluate('document.activeElement.name'), 'password')
+  await click('.login-form button[type=button]')
+  await layout()
   await fill('[name=email]', 'student@example.org')
+  await click('.login-submit')
+  await waitFor('.login-content [role=status]')
+  assert(testApi.calls.some((call) => call.path === '/auth/password-reset/request'))
+  await click('.login-content button')
+  await waitFor('[name=password]')
+  await fill('[name=email]', 'student@example.org')
+  await fill('[name=password]', 'rate-limit')
+  await click('.login-submit')
+  assert(
+    await evaluate(
+      'document.querySelector(".login-notice").textContent.includes("Слишком много попыток")',
+    ),
+  )
   await fill('[name=password]', 'invalid')
   await click('.login-submit')
   await waitFor('.login-notice:not(:empty)')
@@ -258,6 +273,9 @@ try {
   await waitFor('.return-form-error')
   await click('.add-issue')
   await fill('[name=photos]', 'https://example.org/photo.jpg')
+  await evaluate(
+    `(()=>{const transfer=new DataTransfer();transfer.items.add(new File(['test'],'test.png',{type:'image/png'}));document.querySelector('[name=photoFiles-0]').files=transfer.files})()`,
+  )
   await fill('#return-issue', 'Потеря')
   await click('.add-issue')
   await fill('fieldset:nth-of-type(2) [name=issueType]', 'DAMAGE')
@@ -267,6 +285,14 @@ try {
   await waitFor('.status-dispute')
   await waitFor('.return-report-panel a[href="https://example.org/photo.jpg"]')
   assert(await evaluate('document.body.innerText.includes("B42")'))
+  assert(testApi.calls.some((call) => call.path === '/files/photos' && call.body.file))
+  assert(testApi.calls.some((call) => call.path === '/notifications/stream'))
+  await waitFor('.request-history p')
+  assert(
+    await evaluate(
+      'document.querySelector(".request-history").textContent.includes("Автор заявки")',
+    ),
+  )
   const report = testApi.calls.find((call) => call.path === '/requests/10/return')
   assert.deepEqual(report.body, {
     hasIssues: true,
@@ -275,7 +301,7 @@ try {
         unitId: 71,
         issueType: 'OTHER',
         description: 'Потеря',
-        photoUrls: ['https://example.org/photo.jpg'],
+        photoUrls: ['https://example.org/photo.jpg', '/api/v1/files/photos/test.png'],
       },
       { unitId: 71, issueType: 'DAMAGE', description: 'Царапина' },
     ],
@@ -330,6 +356,15 @@ try {
     testApi.calls.find((call) => call.path === '/requests/12/approve').body.unitAssignments,
     [{ requestItemId: 21, unitIds: [71] }],
   )
+  await route('/staff/events/4', '.staff-page .admin-actions')
+  assert.equal(
+    await evaluate('document.querySelectorAll(".staff-page .admin-actions > button").length'),
+    1,
+  )
+  await click('.staff-page .admin-actions > button')
+  await click('dialog[open] button[type=submit]')
+  await waitFor('.staff-page .admin-catalog-groups')
+  assert(testApi.calls.some((call) => call.path === '/events/4/archive'))
   await route('/admin/users', '.admin-record')
   assert(!(await evaluate('document.querySelector(".management button.request-primary")')))
   await logoutStaff()
@@ -360,6 +395,16 @@ try {
     testApi.calls.find((call) => call.path === '/events' && call.method === 'POST').body.startDate,
     '2028-04-15T10:15:00Z',
   )
+  await route('/staff/events/4', '.staff-page .admin-actions')
+  await click('.staff-page .admin-actions button:nth-of-type(2)')
+  await click('dialog[open] button[type=submit]')
+  await waitFor('dialog[open] [role=alert]')
+  await click('dialog[open] .icon-button')
+  await route('/staff/events/88', '.staff-page .admin-actions')
+  await click('.staff-page .admin-actions button:nth-of-type(2)')
+  await click('dialog[open] button[type=submit]')
+  await waitFor('.staff-page .admin-catalog-groups')
+  assert(testApi.calls.some((call) => call.path === '/events/88' && call.method === 'DELETE'))
   async function adminPage(id) {
     await route('/admin/' + id, '.admin-nav [aria-current][href="#/admin/' + id + '"]')
     await waitFor('.admin-record')
@@ -415,6 +460,15 @@ try {
   assert.deepEqual(model.allowedTaskTypeIds, [2])
   assert.deepEqual(model.specs, { zoom: 3, ports: ['USB', 'HDMI'] })
   assert.equal(model.minAdvanceHoursOverride, 0)
+  assert.equal(model.maxBookingDaysOverride, 14)
+  await saveForm(
+    '.admin-record > div:last-child .request-secondary',
+    {},
+    'POST',
+    '/equipment-models/7/archive',
+  )
+  await adminPage('archive')
+  await saveForm(edit, {}, 'POST', '/equipment-models/8/unarchive')
   await adminPage('units')
   await click('[name=inventory-group][value=blocked]')
   assert.equal(await evaluate('document.querySelectorAll(".admin-record").length'), 0)
@@ -430,6 +484,31 @@ try {
   await saveForm(edit, { conditionStatus: 'IN_REPAIR' }, 'PUT', '/equipment-units/71')
   await adminPage('categories')
   await saveForm(create, { name: 'Свет', code: 'LIGHT' }, 'POST', '/categories')
+  await saveForm(edit, { name: 'Видео' }, 'PUT', '/categories/5')
+  await saveForm(
+    '.management .admin-actions > button:nth-of-type(2)',
+    { name: 'Проверка', code: 'TEST' },
+    'POST',
+    '/task-types',
+  )
+  await saveForm(
+    '.admin-record:last-child .request-secondary',
+    { name: 'Кино' },
+    'PUT',
+    '/task-types/2',
+  )
+  await saveForm(
+    '.admin-record:last-child .admin-actions button:nth-of-type(2)',
+    {},
+    'DELETE',
+    '/task-types/2',
+  )
+  await saveForm(
+    '.admin-record .admin-actions button:nth-of-type(2)',
+    {},
+    'DELETE',
+    '/categories/5',
+  )
   await adminPage('recommendations')
   await saveForm(create, { sourceModelId: '7', target: '9' }, 'POST', '/recommendations')
   await saveForm(edit, {}, 'DELETE', '/recommendations/16')
@@ -456,6 +535,37 @@ try {
     'TEST,PHOTO',
   )
   await logoutStaff()
+  assert(
+    testApi.calls.some(
+      (call) => call.path === '/auth/logout' && call.body.refreshToken === 'test-session',
+    ),
+  )
+  await loginStaff('admin')
+  await route('/profile', '.profile-logout')
+  await click('.profile-actions button:has(+ dialog[aria-label="Смена пароля"])')
+  await waitFor('dialog[open] [name=currentPassword]')
+  await layout()
+  await fill('[name=currentPassword]', 'old-test')
+  await fill('[name=newPassword]', 'new-test-password')
+  await fill('[name=repeatPassword]', 'new-test-password')
+  await click('dialog[open] button[type=submit]')
+  await waitFor('.login-page')
+  assert(testApi.calls.some((call) => call.path === '/users/me/change-password'))
+  await send('Page.navigate', {
+    url: `http://127.0.0.1:${address.port}/?reset=1#/reset-password?token=sample`,
+  })
+  await waitFor('[name=newPassword]')
+  await layout()
+  assert(await evaluate('!location.href.includes("sample")'))
+  await fill('[name=newPassword]', 'new-test-password')
+  await fill('[name=repeatPassword]', 'new-test-password')
+  await click('button[type=submit]')
+  await waitFor('main [role=status]')
+  assert(
+    testApi.calls.some(
+      (call) => call.path === '/auth/password-reset/confirm' && call.body.token === 'sample',
+    ),
+  )
   assert.deepEqual(runtimeErrors, [])
   console.log(
     'PASS: вход, refresh, каталог, заявка, ошибка, отмена, выдача, продление, возврат, события, уведомления, куратор, ограничение по мероприятию, администратор, выход',

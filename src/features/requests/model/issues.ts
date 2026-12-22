@@ -1,3 +1,4 @@
+import { uploadPhoto } from '../../../shared/api/photos'
 import { str } from '../../../shared/api/decode'
 export const issueTypes: Record<string, string> = {
   OTHER: 'Другое',
@@ -27,7 +28,11 @@ export function safePhoto(url: string) {
   const parsed = new URL(url)
   return !parsed.username && !parsed.password
 }
-export function collectIssues(form: FormData, units: { id: string }[], missing: string[] = []) {
+export async function collectIssues(
+  form: FormData,
+  units: { id: string }[],
+  missing: string[] = [],
+) {
   const descriptions = form.getAll('description')
   const types = form.getAll('issueType')
   const photos = form.getAll('photos')
@@ -59,6 +64,20 @@ export function collectIssues(form: FormData, units: { id: string }[], missing: 
     throw new Error(
       'Отметьте возвращённые предметы или добавьте проблему для каждого недостающего экземпляра.',
     )
+  }
+  const groups = issues.map((_, index) =>
+    form
+      .getAll('photoFiles-' + index)
+      .filter((file): file is File => typeof file !== 'string' && file.size > 0),
+  )
+  if (groups.some((files, i) => files.length + (issues[i].photoUrls?.length ?? 0) > 10)) {
+    throw new Error('К одной проблеме можно добавить до 10 фотографий.')
+  }
+  for (const [index, files] of groups.entries()) {
+    for (const file of files) {
+      const issue = issues[index]
+      issue.photoUrls = [...(issue.photoUrls ?? []), await uploadPhoto(file)]
+    }
   }
   return issues
 }

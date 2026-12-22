@@ -1,3 +1,4 @@
+import { uploadPhoto } from '../../../shared/api/photos'
 import { loadSettings } from '../../settings/api/settings'
 import { api } from '../../../shared/api/client'
 import { flag, id, list, record, str } from '../../../shared/api/decode'
@@ -31,8 +32,12 @@ export async function loadCategories() {
 export async function loadTasks() {
   return list(await api('/task-types')).map(reference)
 }
-export function addCategory(form: FormData) {
-  return api('/categories', 'POST', {
+export type ReferenceKind = 'categories' | 'task-types'
+export function removeReference(kind: ReferenceKind, itemId: string) {
+  return api('/' + kind + '/' + itemId, 'DELETE')
+}
+export function saveReference(kind: ReferenceKind, form: FormData, itemId?: string) {
+  return api('/' + kind + (itemId ? '/' + itemId : ''), itemId ? 'PUT' : 'POST', {
     name: field(form, 'name'),
     code: field(form, 'code'),
     description: field(form, 'description'),
@@ -50,6 +55,13 @@ function readModel(row: Record<string, unknown>) {
     blocked: flag(row.isBookingBlocked),
     reason: str(row.blockReason ?? ''),
     tasks: list(row.allowedTaskTypes).map(reference),
+    daysOverride: row.maxBookingDaysOverride == null ? '' : id(row.maxBookingDaysOverride),
+    hoursOverride:
+      row.minAdvanceHoursOverride == null
+        ? ''
+        : row.minAdvanceHoursOverride === 0
+          ? '0'
+          : id(row.minAdvanceHoursOverride),
     days: id(row.effectiveMaxBookingDays),
     hours: row.effectiveMinAdvanceHours === 0 ? '0' : id(row.effectiveMinAdvanceHours),
     recommendations: list(row.recommendations).map((entry) => ({
@@ -142,12 +154,14 @@ export async function saveModel(form: FormData, item?: Model) {
     }
   }
   const specs = readSpecs(form)
+  const photo = form.get('photoFile')
   return api(item ? '/equipment-models/' + item.id : '/equipment-models', item ? 'PUT' : 'POST', {
     name: field(form, 'name'),
     brand: field(form, 'brand'),
     model: field(form, 'model'),
     categoryId: numberField(form, 'categoryId'),
-    photoUrl: field(form, 'photoUrl'),
+    photoUrl:
+      photo instanceof File && photo.size ? await uploadPhoto(photo) : field(form, 'photoUrl'),
     specs,
     maxBookingDaysOverride: numberField(form, 'days'),
     minAdvanceHoursOverride: numberField(form, 'hours'),
@@ -210,3 +224,26 @@ export function addRecommendation(form: FormData) {
 export function removeRecommendation(id: string) {
   return api('/recommendations/' + id, 'DELETE')
 }
+
+export async function loadRecommendations(admin: boolean) {
+  const [data, rows] = await Promise.all([inventory(admin), api('/recommendations')])
+  const rules = list(rows).map((row) => {
+    const category = row.sourceType === 'CATEGORY'
+    const sourceId = id(category ? row.sourceCategoryId : row.sourceModelId)
+    const source =
+      (category ? data.categories : data.models).find((item) => item.id === sourceId)?.name ??
+      '№ ' + sourceId
+    return {
+      id: id(row.id),
+      category,
+      source,
+      target: str(row.recommendedModelName),
+      quantity: id(row.recommendedQuantity),
+      mandatory: flag(row.isMandatoryHint),
+      note: str(row.note ?? ''),
+    }
+  })
+  return { ...data, rules }
+}
+export const adminRules = () => loadRecommendations(true)
+export const publicRules = () => loadRecommendations(false)

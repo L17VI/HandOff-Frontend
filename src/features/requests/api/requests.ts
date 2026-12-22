@@ -13,10 +13,7 @@ function readStatus(row: Record<string, unknown>): StudentRequest['status'] {
     case 'OVERDUE':
       return 'overdue'
     case 'DISPUTE':
-      const issues = list(row.returnIssues)
-      return issues.length && issues.every((issue) => flag(issue.isResolved))
-        ? 'resolved'
-        : 'dispute'
+      return 'dispute'
     case 'EXPIRED':
       return 'expired'
     case 'REJECTED':

@@ -1,3 +1,4 @@
+import { ArchiveAction } from '../Archive'
 import { formatRequestPeriod, type StaffRequest } from '../../../features/requests'
 import { staffStatus } from '../../staff/requests/status'
 import { useState } from 'react'
@@ -279,6 +280,16 @@ export function Stock({ admin, requests }: { admin: boolean; requests: StaffRequ
                     )}
                   />
                 </details>
+                {admin && (
+                  <div>
+                    <ArchiveAction
+                      kind="equipment-units"
+                      id={item.id}
+                      name={item.inventory}
+                      onSaved={reload}
+                    />
+                  </div>
+                )}
               </article>
             ))}
           </>

@@ -1,3 +1,5 @@
+import { loadEvents } from '../features/events'
+import { message } from '../shared/api/client'
 import { useEffect, useState } from 'react'
 import { AdminLayout, type AdminSection } from './layouts/AdminLayout'
 import { StaffReturnsPage } from '../pages/staff/returns/StaffReturnsPage'
@@ -28,6 +30,7 @@ export function StaffApp({
   initialEvents: LabEvent[]
 }) {
   const [hash, setRoute] = useState(() => window.location.hash)
+  const [eventError, setEventError] = useState('')
   const [events, setEvents] = useState(initialEvents)
   const route = hash
     .replace(/^#\/staff\//, '#/')
@@ -60,6 +63,7 @@ export function StaffApp({
     'storage',
     'units',
     'settings',
+    'archive',
     'models',
     'categories',
     'recommendations',
@@ -87,6 +91,15 @@ export function StaffApp({
     document.getElementById('main')?.focus({ preventScroll: true })
     window.scrollTo(0, 0)
   }, [section, requestId, route, returns])
+  async function refreshEvents() {
+    try {
+      setEvents(await loadEvents())
+      setEventError('')
+      queue.refresh()
+    } catch (reason) {
+      setEventError(message(reason))
+    }
+  }
   function save(item: LabEvent) {
     setEvents((current) => [item, ...current.filter((entry) => entry.id !== item.id)])
     queue.refresh()
@@ -104,6 +117,7 @@ export function StaffApp({
   } else if (section === 'admin' && user.role !== 'student') {
     page = (
       <Management
+        refreshEvents={refreshEvents}
         role={user.role}
         events={events}
         requests={requests}
@@ -129,6 +143,8 @@ export function StaffApp({
   } else if (section === 'events') {
     page = (
       <StaffEvents
+        admin={user.role === 'admin'}
+        refreshEvents={refreshEvents}
         requests={requests}
         eventId={eventId}
         events={limited ? events.filter((item) => user.eventIds.includes(item.id)) : events}
@@ -157,6 +173,17 @@ export function StaffApp({
         />
       }
     >
+      {eventError && (
+        <p role="alert">
+          {eventError}{' '}
+          <button
+            type="button"
+            onClick={refreshEvents}
+          >
+            Повторить
+          </button>
+        </p>
+      )}
       {error && <p role="alert">{error}</p>}
       {queue.error && (
         <p role="alert">

@@ -41,12 +41,12 @@ export function ReturnEquipmentPage({
         <div className="request-empty">
           <Icon name="info" />
           <h1>
-            {['returned', 'resolved', 'dispute', 'return_pending'].includes(request.status)
+            {['returned', 'dispute', 'return_pending'].includes(request.status)
               ? 'Возврат уже отмечен'
               : 'Возврат пока недоступен'}
           </h1>
           <p>
-            {['returned', 'resolved', 'dispute', 'return_pending'].includes(request.status)
+            {['returned', 'dispute', 'return_pending'].includes(request.status)
               ? 'Подробности доступны в заявке.'
               : 'Отметить возврат можно после получения оборудования.'}
           </p>
@@ -81,18 +81,19 @@ export function ReturnEquipmentPage({
       setError('В заявке нет выданных экземпляров. Обратитесь в лабораторию.')
       return
     }
+    setBusy(true)
     let issues
     try {
-      issues = collectIssues(
+      issues = await collectIssues(
         new FormData(event.currentTarget),
         equipment,
         equipment.filter((item) => !returnedIds.includes(item.id)).map((item) => item.id),
       )
     } catch (reason) {
+      setBusy(false)
       setError(reason instanceof Error ? reason.message : 'Проверьте описание проблемы.')
       return
     }
-    setBusy(true)
     const message = await onAction(requestId, { type: 'return', issues })
     setBusy(false)
     if (message) {

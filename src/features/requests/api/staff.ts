@@ -76,7 +76,7 @@ export async function decide(
       }
       return post('verify-return', { isComplete: true, issues: [] })
     case 'report': {
-      const issues = collectIssues(form, request.units)
+      const issues = await collectIssues(form, request.units)
       if (!issues.length) {
         throw new Error('Добавьте проблему.')
       }

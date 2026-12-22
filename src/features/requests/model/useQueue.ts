@@ -40,9 +40,11 @@ export function useQueue(requestId?: string) {
     }
     void sync()
     window.addEventListener('focus', refresh)
+    window.addEventListener('handoff:notification', refresh)
     return () => {
       active = false
       window.removeEventListener('focus', refresh)
+      window.removeEventListener('handoff:notification', refresh)
     }
   }, [revision, requestId])
   function update(request: StaffRequest) {

@@ -12,6 +12,7 @@ export type AdminSection =
   | 'storage'
   | 'users'
   | 'settings'
+  | 'archive'
   | 'requests'
   | 'returns'
   | 'events'
@@ -59,6 +60,7 @@ const sections: {
     href: '#/staff/notifications',
     forCurator: true,
   },
+  { label: 'Архив', icon: 'box', page: 'archive', href: '#/admin/archive' },
   { label: 'Настройки', icon: 'sliders', page: 'settings', href: '#/admin/settings' },
 ]
 

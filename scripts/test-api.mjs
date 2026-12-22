@@ -7,6 +7,8 @@ export function createTestApi() {
     isBookingBlocked: false,
     effectiveMaxBookingDays: 14,
     effectiveMinAdvanceHours: 0,
+    minAdvanceHoursOverride: 0,
+    maxBookingDaysOverride: 14,
     recommendations: [
       {
         id: 16,
@@ -89,13 +91,31 @@ export function createTestApi() {
     for await (const part of req) {
       raw += part
     }
-    const body = raw ? JSON.parse(raw) : null
+    const body = req.headers['content-type']?.startsWith('multipart/form-data')
+      ? { file: raw.includes('name="file"') }
+      : raw
+        ? JSON.parse(raw)
+        : null
     calls.push({ path, body, method: req.method })
     function reply(value, status = 200) {
       res.writeHead(status, { 'content-type': 'application/json' })
       res.end(JSON.stringify(value))
     }
+    if (path === '/auth/logout' || path === '/auth/password-reset/confirm') {
+      return reply(null, 204)
+    }
+    if (path === '/auth/password-reset/request') {
+      return reply({ accepted: true }, 202)
+    }
+    if (path === '/notifications/stream' && req.url.includes('ticket=test-ticket')) {
+      res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' })
+      res.write('event: connected\ndata: {}\n\nevent: notification\ndata: {}\n\n')
+      return
+    }
     if (path === '/auth/login') {
+      if (body.password === 'rate-limit') {
+        return reply({}, 429)
+      }
       role =
         body.email === 'curator@example.org'
           ? 'CURATOR'
@@ -117,10 +137,52 @@ export function createTestApi() {
     if (expired || req.headers.authorization !== 'Bearer valid') {
       return reply({}, 401)
     }
+    if (path === '/events/4/archive' && role === 'CURATOR') {
+      return reply({})
+    }
+    if (path === '/events/4' && req.method === 'DELETE') {
+      return reply({ message: 'Linked requests' }, 409)
+    }
+    if (path === '/notifications/stream-ticket') {
+      return reply({ ticket: 'test-ticket' }, 201)
+    }
+    if (path === '/files/photos') {
+      return reply({ url: '/api/v1/files/photos/test.png' }, 201)
+    }
+    if (path === '/users/me/change-password') {
+      return reply(null, 204)
+    }
+    if (path.endsWith('/history')) {
+      return reply([
+        {
+          id: 1,
+          toStatus: 'PENDING',
+          changedAt: '2026-12-01T10:00:00Z',
+          changedByFullName: 'Автор заявки',
+        },
+      ])
+    }
+    if (path === '/equipment-models/7/availability') {
+      const query = new URL(req.url, 'http://localhost').searchParams
+      const busy = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10)
+      const days = Array.from({ length: 21 }, (_, i) => {
+        const date = new Date(Date.parse(query.get('from')) + 86400000 * i)
+          .toISOString()
+          .slice(0, 10)
+        return { date, availableUnits: date === busy ? 0 : 2 }
+      })
+      return reply({ days })
+    }
+    if (path === '/recommendations' && req.method === 'GET') {
+      return reply([{ ...equipment.recommendations[0], sourceModelId: 7 }])
+    }
+    if (path === '/equipment-models' && req.url.includes('includeArchived')) {
+      return reply([{ ...equipment, id: 8, isArchived: true }])
+    }
     if (
       role === 'ADMIN' &&
       req.method !== 'GET' &&
-      /^\/(users|categories|settings|recommendations|storage-locations|equipment-models|equipment-units)(\/|$)/.test(
+      /^\/(users|categories|events\/\d+|task-types|settings|recommendations|storage-locations|equipment-models|equipment-units)(\/|$)/.test(
         path,
       )
     ) {

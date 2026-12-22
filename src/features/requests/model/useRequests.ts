@@ -23,9 +23,11 @@ export function useRequests(initial: StudentRequest[]) {
       }
     }
     window.addEventListener('focus', sync)
+    window.addEventListener('handoff:notification', sync)
     return () => {
       active = false
       window.removeEventListener('focus', sync)
+      window.removeEventListener('handoff:notification', sync)
     }
   }, [requests])
 

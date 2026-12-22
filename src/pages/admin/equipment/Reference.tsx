@@ -2,13 +2,65 @@ import { useState } from 'react'
 import {
   adminInventory,
   publicInventory,
-  addCategory,
+  adminRules,
+  publicRules,
+  saveReference,
+  removeReference,
+  type ReferenceKind,
   addRecommendation,
   removeRecommendation,
 } from '../../../features/equipment/api/inventory'
 import { Section } from '../shared/Section'
 import { Choice, Editor } from '../shared/Editor'
 
+type ReferenceItem = Awaited<ReturnType<typeof adminInventory>>['tasks'][number]
+function ReferenceEditor({
+  kind,
+  item,
+  reload,
+}: {
+  kind: ReferenceKind
+  item?: ReferenceItem
+  reload: () => void
+}) {
+  const title =
+    (item ? 'Изменить ' : 'Добавить ') + (kind === 'categories' ? 'категорию' : 'тип задачи')
+  return (
+    <Editor
+      title={title}
+      trigger={item ? 'Изменить' : undefined}
+      save={(form) => saveReference(kind, form, item?.id)}
+      onSaved={reload}
+    >
+      <label>
+        Название
+        <input
+          name="name"
+          required
+          maxLength={100}
+          defaultValue={item?.name}
+        />
+      </label>
+      <label>
+        Код
+        <input
+          name="code"
+          required
+          maxLength={50}
+          defaultValue={item?.code}
+        />
+      </label>
+      <label>
+        Описание
+        <textarea
+          name="description"
+          maxLength={2000}
+          defaultValue={item?.description}
+        />
+      </label>
+    </Editor>
+  )
+}
 export function Categories({ admin }: { admin: boolean }) {
   return (
     <Section
@@ -18,38 +70,20 @@ export function Categories({ admin }: { admin: boolean }) {
       {(data, reload) => (
         <>
           {admin && (
-            <div>
-              <Editor
-                title="Добавить категорию"
-                save={addCategory}
-                onSaved={reload}
-              >
-                <label>
-                  Название
-                  <input
-                    name="name"
-                    maxLength={100}
-                    required
-                  />
-                </label>
-                <label>
-                  Код
-                  <input
-                    name="code"
-                    maxLength={50}
-                    required
-                  />
-                </label>
-                <label>
-                  Описание
-                  <textarea name="description" />
-                </label>
-              </Editor>
+            <div className="admin-actions">
+              <ReferenceEditor
+                kind="categories"
+                reload={reload}
+              />
+              <ReferenceEditor
+                kind="task-types"
+                reload={reload}
+              />
             </div>
           )}
           {[
-            { title: 'Категории', rows: data.categories },
-            { title: 'Типы задач', rows: data.tasks },
+            { title: 'Категории', kind: 'categories' as const, rows: data.categories },
+            { title: 'Типы задач', kind: 'task-types' as const, rows: data.tasks },
           ].map((group) => (
             <section
               className="admin-record"
@@ -64,6 +98,24 @@ export function Categories({ admin }: { admin: boolean }) {
                 >
                   <strong>{item.name}</strong> <code className="text-sm">{item.code}</code>
                   <p>{item.description}</p>
+                  {admin && (
+                    <div className="admin-actions">
+                      <ReferenceEditor
+                        kind={group.kind}
+                        item={item}
+                        reload={reload}
+                      />
+                      <Editor
+                        title="Удалить запись?"
+                        trigger="Удалить"
+                        submit="Удалить"
+                        save={() => removeReference(group.kind, item.id)}
+                        onSaved={reload}
+                      >
+                        <p>Удалить «{item.name}»? Используемую запись удалить нельзя.</p>
+                      </Editor>
+                    </div>
+                  )}
                 </div>
               ))}
             </section>
@@ -142,20 +194,10 @@ export function Recommendations({ admin }: { admin: boolean }) {
   return (
     <Section
       title="Рекомендации"
-      load={admin ? adminInventory : publicInventory}
+      load={admin ? adminRules : publicRules}
     >
       {(data, reload) => {
-        const rows = new Map(
-          data.models.flatMap((model) =>
-            model.recommendations.map(
-              (entry) =>
-                [
-                  entry.id,
-                  { ...entry, source: entry.category ? model.category.name : model.name },
-                ] as const,
-            ),
-          ),
-        )
+        const rows = data.rules
         return (
           <>
             {admin && (
@@ -169,12 +211,8 @@ export function Recommendations({ admin }: { admin: boolean }) {
                 </Editor>
               </div>
             )}
-            <p>
-              Здесь видны рекомендации из карточек моделей. Рекомендации категории появятся, когда в
-              ней будет оборудование.
-            </p>
-            {!rows.size && <p>Рекомендаций пока нет.</p>}
-            {[...rows.values()].map((item) => (
+            {!rows.length && <p>Рекомендаций пока нет.</p>}
+            {rows.map((item) => (
               <article
                 key={item.id}
                 className="admin-record"

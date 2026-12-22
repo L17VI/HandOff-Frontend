@@ -1,3 +1,4 @@
+import { PasswordForm } from './features/auth/PasswordForm'
 import { useEffect, useState } from 'react'
 import { StudentLayout } from './app/layouts/StudentLayout'
 import { CatalogPage } from './pages/student/catalog/CatalogPage'
@@ -24,7 +25,30 @@ import { hasSession, signOut } from './shared/api/client'
 import { StudentProvider, type StudentData } from './app/StudentData'
 import { StaffApp } from './app/StaffApp'
 import './app/styles/account.css'
+function passwordResetToken() {
+  const { hash, pathname, search } = window.location
+  const [path, query] = hash.split('?')
+  if (path === '#/reset-password' || pathname === '/reset-password') {
+    return new URLSearchParams(query ?? search).get('token') ?? ''
+  }
+  return null
+}
 function App() {
+  const [resetToken, setResetToken] = useState(passwordResetToken)
+  useEffect(() => {
+    function handleLink() {
+      const token = passwordResetToken()
+      if (token) {
+        window.history.replaceState(null, '', '/#/reset-password')
+      }
+      setResetToken(token)
+    }
+    if (passwordResetToken() !== null) {
+      window.history.replaceState(null, '', '/#/reset-password')
+    }
+    window.addEventListener('hashchange', handleLink)
+    return () => window.removeEventListener('hashchange', handleLink)
+  }, [])
   const [signedIn, setSignedIn] = useState(hasSession)
   const [personal, setPersonal] = useState(
     () => hasSession() && sessionStorage.getItem('handoff:view') === 'personal',
@@ -44,6 +68,20 @@ function App() {
     window.addEventListener('handoff:logout', reset)
     return () => window.removeEventListener('handoff:logout', reset)
   }, [])
+  if (resetToken !== null) {
+    return (
+      <main className="mx-auto max-w-lg px-5 py-12">
+        <PasswordForm
+          mode="confirm"
+          token={resetToken}
+          onBack={() => {
+            window.location.hash = signedIn ? '/' : '/login'
+            setResetToken(null)
+          }}
+        />
+      </main>
+    )
+  }
   return signedIn ? (
     <StudentProvider
       key={String(personal)}

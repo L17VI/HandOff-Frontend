@@ -1,3 +1,4 @@
+import { subscribe } from '../api/stream'
 import { useEffect, useState } from 'react'
 import { message } from '../../../shared/api/client'
 import { loadNotifications, markNotificationsRead } from '../api/notifications'
@@ -14,10 +15,10 @@ export function useNotifications(requests: StudentRequest[]) {
         setRevision((value) => value + 1)
       }
     }
-    const timer = window.setInterval(refresh, 60000)
+    const unsubscribe = subscribe(refresh)
     document.addEventListener('visibilitychange', refresh)
     return () => {
-      window.clearInterval(timer)
+      unsubscribe()
       document.removeEventListener('visibilitychange', refresh)
     }
   }, [])
