@@ -1,3 +1,4 @@
+import { PasswordForm } from '../../features/auth/PasswordForm'
 import { userRoleLabels, type UserProfile } from '../../features/users'
 
 import { Icon } from '../../shared/ui/Icon'
@@ -56,7 +57,7 @@ export function ProfilePage({
         <div className="profile-account-note">
           <Icon name="info" />
           <p>
-            Учётную запись выдаёт лаборатория. Чтобы изменить имя, почту или роль, обратитесь к
+            Учётную запись выдаёт лаборатория. Чтобы изменить имя или роль, обратитесь к
             администратору.
           </p>
         </div>
@@ -87,6 +88,13 @@ export function ProfilePage({
                 {personal ? 'Рабочий кабинет' : 'Забронировать для себя'}
               </button>
             ))}
+          <Modal
+            title="Смена пароля"
+            trigger="Изменить пароль"
+            triggerClassName="account-secondary"
+          >
+            <PasswordForm mode="change" />
+          </Modal>
           <Modal
             title="Выйти из аккаунта?"
             trigger={

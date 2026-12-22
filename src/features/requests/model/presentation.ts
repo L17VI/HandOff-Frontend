@@ -5,7 +5,6 @@ import type { StudentRequest } from './draft'
 export const requestStatusLabels: Record<StudentRequest['status'], string> = {
   overdue: 'Просрочено',
   expired: 'Срок истёк',
-  resolved: 'Проблемы решены',
   dispute: 'Спор',
   pending: 'На рассмотрении',
   approved: 'Можно забирать',
@@ -19,7 +18,6 @@ export const requestStatusLabels: Record<StudentRequest['status'], string> = {
 export const requestStatusHints: Record<StudentRequest['status'], string> = {
   overdue: 'Верните комплект в лабораторию.',
   expired: 'Срок получения истёк.',
-  resolved: 'Все замечания по возврату закрыты.',
   dispute: 'Уточните состояние возврата в лаборатории.',
   pending: 'Оборудование будет забронировано после одобрения куратора.',
   approved: 'Заявка одобрена. Получите комплект в лаборатории.',
@@ -44,7 +42,7 @@ export function matchesRequestTab(request: StudentRequest, tab: RequestTab) {
   return (
     tab === 'all' ||
     (tab === 'completed'
-      ? ['resolved', 'expired', 'returned', 'rejected', 'cancelled'].includes(request.status)
+      ? ['expired', 'returned', 'rejected', 'cancelled'].includes(request.status)
       : (tab === 'issued' && request.status === 'overdue') || request.status === tab)
   )
 }

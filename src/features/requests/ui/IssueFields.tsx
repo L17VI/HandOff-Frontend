@@ -1,3 +1,4 @@
+import { photoSource } from '../../../shared/api/photos'
 import { useState, useRef } from 'react'
 import { issueTypes, safePhoto } from '../model/issues'
 import type { StudentRequest } from '../model/draft'
@@ -65,6 +66,18 @@ export function IssueFields({
               placeholder="https://…"
             />
           </label>
+          <label>
+            Фото с устройства, JPEG, PNG или WebP
+            <input
+              type="file"
+              name={'photoFiles-' + index}
+              multiple
+              accept="image/jpeg,image/png,image/webp"
+            />
+          </label>
+          <p className="text-sm text-muted">
+            Фото доступны всем, у кого есть ссылка. Не загружайте личные данные.
+          </p>
           {(!required || rows.length > 1) && (
             <button
               type="button"
@@ -95,7 +108,7 @@ export function IssueDetails({ issue }: { issue: StudentRequest['incidents'][num
       {issue.photos.filter(safePhoto).map((url, i) => (
         <a
           key={i}
-          href={url}
+          href={photoSource(url)}
           className="underline"
           target="_blank"
           rel="noreferrer"

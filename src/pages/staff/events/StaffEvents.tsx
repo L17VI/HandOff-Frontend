@@ -1,3 +1,6 @@
+import { ArchiveAction } from '../../admin/Archive'
+import { Editor } from '../../admin/shared/Editor'
+import { deleteEvent } from '../../../features/events'
 import { useState, type FormEvent } from 'react'
 import { type LabEvent, saveEvent, eventInput } from '../../../features/events'
 import type { StaffRequest } from '../../../features/requests'
@@ -117,18 +120,26 @@ function EventEditor({ item, onSave }: { item?: LabEvent; onSave: (value: LabEve
   )
 }
 export function StaffEvents({
+  admin,
+  refreshEvents,
   requests,
   eventId,
   events,
   canEdit,
   onSave,
 }: {
+  admin: boolean
+  refreshEvents: () => void
   requests: StaffRequest[]
   eventId?: string
   events: LabEvent[]
   canEdit: boolean
   onSave: (item: LabEvent) => void
 }) {
+  function afterRemoval() {
+    window.location.hash = '/staff/events'
+    refreshEvents()
+  }
   const item = events.find((event) => event.id === eventId)
   return (
     <div className="staff-page">
@@ -143,6 +154,30 @@ export function StaffEvents({
                 item={item}
                 onSave={onSave}
               />
+            )}
+            {canEdit && (
+              <div className="admin-actions">
+                <ArchiveAction
+                  kind="events"
+                  id={item.id}
+                  name={item.name}
+                  onSaved={afterRemoval}
+                />
+                {admin && (
+                  <Editor
+                    title="Удалить мероприятие?"
+                    trigger="Удалить"
+                    submit="Удалить"
+                    onSaved={afterRemoval}
+                    save={() => deleteEvent(item.id)}
+                  >
+                    <p>
+                      «{item.name}» будет удалено без возможности восстановления. Если есть заявки,
+                      отправьте мероприятие в архив.
+                    </p>
+                  </Editor>
+                )}
+              </div>
             )}
           </StaffEventPage>
         ) : (

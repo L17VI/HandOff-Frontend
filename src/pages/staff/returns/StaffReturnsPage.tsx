@@ -24,7 +24,6 @@ const statuses: Partial<Record<StaffRequest['status'] | 'overdue', string>> = {
   return_pending: 'Возврат отмечен',
   dispute: 'Спор по возврату',
   returned: 'Возвращено',
-  resolved: 'Проблемы решены',
 } as const
 
 function matchesView(request: StaffRequest, view: (typeof views)[number]['id']) {
@@ -38,7 +37,7 @@ function matchesView(request: StaffRequest, view: (typeof views)[number]['id']) 
     case 'review':
       return needsReturnReview(request)
     case 'history':
-      return request.status === 'resolved' || request.status === 'returned'
+      return request.status === 'returned'
   }
 }
 

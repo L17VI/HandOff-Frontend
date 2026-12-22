@@ -55,3 +55,7 @@ export async function saveEvent(form: FormData, event?: LabEvent) {
     record(await api(event ? '/events/' + event.id : '/events', event ? 'PUT' : 'POST', body)),
   )
 }
+
+export function deleteEvent(id: string) {
+  return api('/events/' + id, 'DELETE')
+}

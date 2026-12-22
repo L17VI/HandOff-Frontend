@@ -1,3 +1,4 @@
+import { ArchiveAction } from '../Archive'
 import { Specs } from './Specs'
 import { useState } from 'react'
 import {
@@ -75,6 +76,17 @@ function ModelEditor({
         />
       </label>
       <label>
+        Загрузить новое фото (JPEG, PNG или WebP)
+        <input
+          type="file"
+          name="photoFile"
+          accept="image/jpeg,image/png,image/webp"
+        />
+      </label>
+      <p className="text-sm text-muted">
+        Выбранный файл заменит ссылку. Фото будет доступно всем, у кого есть ссылка.
+      </p>
+      <label>
         Ссылка или путь к фото
         <input
           name="photoUrl"
@@ -102,8 +114,8 @@ function ModelEditor({
         ))}
       </fieldset>
       <p>
-        Пустое поле означает общее правило. Если срок совпадает с общим, сервер не сообщает, задан
-        ли он вручную. Чтобы закрепить срок за моделью, введите его явно.
+        Оставьте поле пустым, чтобы использовать общее правило. Введите значение, чтобы закрепить
+        его за моделью.
       </p>
       <label>
         Максимальный срок в днях
@@ -112,7 +124,7 @@ function ModelEditor({
           type="number"
           min={1}
           placeholder={data.defaultDays}
-          defaultValue={item?.days === data.defaultDays ? '' : item?.days}
+          defaultValue={item?.daysOverride}
         />
       </label>
       <label>
@@ -122,7 +134,7 @@ function ModelEditor({
           type="number"
           min={0}
           placeholder={data.defaultHours}
-          defaultValue={item?.hours === data.defaultHours ? '' : item?.hours}
+          defaultValue={item?.hoursOverride}
         />
       </label>
       {item && <Blocking item={item} />}
@@ -189,6 +201,16 @@ export function Models({ admin }: { admin: boolean }) {
                   До {item.days} дн. / Предзаказ за {item.hours} ч. /{' '}
                   {item.tasks.map((task) => task.name).join(', ') || 'Все задачи'}
                 </p>
+                {admin && (
+                  <div>
+                    <ArchiveAction
+                      kind="equipment-models"
+                      id={item.id}
+                      name={item.name}
+                      onSaved={reload}
+                    />
+                  </div>
+                )}
               </article>
             ))}
           </>

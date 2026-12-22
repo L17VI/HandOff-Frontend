@@ -17,12 +17,7 @@ export function AvailabilityCalendar({ item, range, onChange }: AvailabilityCale
     const date = range.start || range.end || today
     return addDays(date, -((new Date(date + 'T12:00Z').getUTCDay() + 6) % 7))
   })
-  const { busyDays, failed, loading } = useBusyDays(
-    item.id,
-    firstDate,
-    today,
-    item.status === 'closed',
-  )
+  const { busyDays, failed, loading } = useBusyDays(item.id, firstDate, item.status === 'closed')
   function isBusyDate(date: string) {
     return date < today || item.status === 'closed' || busyDays.has(date)
   }

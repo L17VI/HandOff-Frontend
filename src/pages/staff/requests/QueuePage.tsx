@@ -30,7 +30,7 @@ function matches(request: StaffRequest, filter: string, conflictIds: Set<string>
     return ['issued', 'overdue'].includes(request.status)
   }
   if (filter === 'closed') {
-    return ['resolved', 'expired', 'cancelled', 'returned', 'rejected'].includes(request.status)
+    return ['expired', 'cancelled', 'returned', 'rejected'].includes(request.status)
   }
   return request.status === filter
 }

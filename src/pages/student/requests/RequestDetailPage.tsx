@@ -237,12 +237,10 @@ export function RequestDetailPage({ request, onAction }: RequestDetailPageProps)
                       ? 'Вы отметили возврат. Сотрудник проверит состав и состояние оборудования, затем закроет заявку.'
                       : request.status === 'returned'
                         ? 'Сотрудник подтвердил возврат комплекта. Заявка завершена.'
-                        : request.status === 'resolved'
-                          ? 'Все замечания по возврату закрыты.'
-                          : request.status === 'dispute'
-                            ? 'Уточните состояние возврата в лаборатории.'
-                            : request.rejectionReason ||
-                              'Эта заявка закрыта. При необходимости выберите оборудование и подайте новую.'}
+                        : request.status === 'dispute'
+                          ? 'Уточните состояние возврата в лаборатории.'
+                          : request.rejectionReason ||
+                            'Эта заявка закрыта. При необходимости выберите оборудование и подайте новую.'}
                 </p>
                 {pending && <div className="request-detail-actions">{actionDialog('cancel')}</div>}
               </div>
@@ -285,7 +283,10 @@ export function RequestDetailPage({ request, onAction }: RequestDetailPageProps)
           aria-labelledby="history-title"
         >
           <h2 id="history-title">История заявки</h2>
-          <RequestHistory entries={request.history} />
+          <RequestHistory
+            requestId={request.id}
+            entries={request.history}
+          />
         </section>
       </div>
     </div>

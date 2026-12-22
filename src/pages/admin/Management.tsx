@@ -1,3 +1,4 @@
+import { Archive } from './Archive'
 import type { LabEvent } from '../../features/events'
 import { Models } from './equipment/Models'
 import { Stock } from './equipment/Stock'
@@ -9,12 +10,13 @@ import { Overview } from './dashboard/Overview'
 import type { StaffRequest } from '../../features/requests'
 
 interface Props {
+  refreshEvents: () => void
   route: string
   events: LabEvent[]
   requests: StaffRequest[]
   role: 'admin' | 'curator' | 'eventCurator'
 }
-export function Management({ route, events, role, requests }: Props) {
+export function Management({ refreshEvents, route, events, role, requests }: Props) {
   const admin = role === 'admin'
   const limited = role === 'eventCurator'
   const current = route.split('/')[2] || (limited ? 'units' : 'overview')
@@ -51,6 +53,13 @@ export function Management({ route, events, role, requests }: Props) {
           return <Recommendations admin={admin} />
         case 'storage':
           return <Storage admin={admin} />
+        case 'archive':
+          return (
+            <Archive
+              admin={admin}
+              refreshEvents={refreshEvents}
+            />
+          )
         case 'settings':
           return <Settings admin={admin} />
       }

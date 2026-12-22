@@ -1,3 +1,4 @@
+import { ArchiveAction } from '../Archive'
 import { useState } from 'react'
 import {
   loadLocations,
@@ -115,6 +116,16 @@ export function Storage({ admin }: { admin: boolean }) {
                   )}
                 </div>
                 {item.notes && <p>{item.notes}</p>}
+                {admin && (
+                  <div>
+                    <ArchiveAction
+                      kind="storage-locations"
+                      id={item.id}
+                      name={item.name}
+                      onSaved={reload}
+                    />
+                  </div>
+                )}
               </article>
             ))}
           </>

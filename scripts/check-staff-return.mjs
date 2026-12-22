@@ -26,7 +26,7 @@ test('замечания должны относиться к выданной �
   }
   await assert.rejects(decide(request, 'report', form), /выберите экземпляр/)
 })
-test('спор отображается решённым только после закрытия всех замечаний', () => {
+test('состояние спора определяется статусом заявки на сервере', () => {
   const issue = { unitId: 45, id: 1, isResolved: true, description: 'Повреждение' }
   const row = {
     id: 1,
@@ -42,5 +42,9 @@ test('спор отображается решённым только после
   }
   assert.equal(readRequest(row).status, 'dispute')
   row.returnIssues[1].isResolved = true
-  assert.equal(readRequest(row).status, 'resolved')
+  assert.equal(readRequest(row).status, 'dispute')
+  assert.equal(
+    readRequest({ ...row, status: 'RETURNED', isReturnVerified: true }).status,
+    'returned',
+  )
 })

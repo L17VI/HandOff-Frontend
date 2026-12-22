@@ -1,3 +1,4 @@
+import { PasswordForm } from '../../features/auth/PasswordForm'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { login, message } from '../../shared/api/client'
 import { Icon } from '../../shared/ui/Icon'
@@ -11,6 +12,7 @@ interface LoginPageProps {
 }
 
 export function LoginPage({ onSignIn }: LoginPageProps) {
+  const [forgot, setForgot] = useState(false)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
   const headingRef = useRef<HTMLHeadingElement>(null)
@@ -20,6 +22,11 @@ export function LoginPage({ onSignIn }: LoginPageProps) {
     window.location.hash = '/login'
     headingRef.current?.focus({ preventScroll: true })
     window.scrollTo(0, 0)
+    function warn() {
+      setNotice('Вы вышли на этом устройстве. Сервер не подтвердил завершение сеанса.')
+    }
+    window.addEventListener('handoff:logout-failed', warn)
+    return () => window.removeEventListener('handoff:logout-failed', warn)
   }, [])
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -81,53 +88,69 @@ export function LoginPage({ onSignIn }: LoginPageProps) {
           />
         </div>
         <div className="login-content">
-          <div className="login-intro">
-            <h1
-              ref={headingRef}
-              tabIndex={-1}
-            >
-              Вход
-            </h1>
-            <p>Войдите с почтой и паролем лаборатории.</p>
-          </div>
-          <form
-            className="login-form"
-            aria-label="Вход"
-            onSubmit={submit}
-          >
-            <label className="login-field">
-              Электронная почта
-              <input
-                type="email"
-                name="email"
-                autoComplete="username"
-                required
-              />
-            </label>
-            <label className="login-field">
-              Пароль
-              <input
-                type="password"
-                name="password"
-                autoComplete="current-password"
-                required
-              />
-            </label>
-            <button
-              disabled={busy}
-              type="submit"
-              className="login-submit"
-            >
-              {busy ? 'Входим…' : 'Войти'}
-              <Icon name="arrow" />
-            </button>
-            <p
-              className="login-notice"
-              role="status"
-            >
-              {notice}
-            </p>
-          </form>
+          {forgot ? (
+            <PasswordForm
+              mode="request"
+              onBack={() => setForgot(false)}
+            />
+          ) : (
+            <>
+              <div className="login-intro">
+                <h1
+                  ref={headingRef}
+                  tabIndex={-1}
+                >
+                  Вход
+                </h1>
+                <p>Войдите с почтой и паролем лаборатории.</p>
+              </div>
+              <form
+                className="login-form"
+                aria-label="Вход"
+                onSubmit={submit}
+              >
+                <label className="login-field">
+                  Электронная почта
+                  <input
+                    type="email"
+                    name="email"
+                    autoComplete="username"
+                    required
+                  />
+                </label>
+                <label className="login-field">
+                  Пароль
+                  <input
+                    type="password"
+                    name="password"
+                    autoComplete="current-password"
+                    required
+                  />
+                </label>
+                <button
+                  disabled={busy}
+                  type="submit"
+                  className="login-submit"
+                >
+                  {busy ? 'Входим…' : 'Войти'}
+                  <Icon name="arrow" />
+                </button>
+                <p
+                  className="login-notice"
+                  role="status"
+                >
+                  {notice}
+                </p>
+                <button
+                  type="button"
+                  className="underline"
+                  onClick={() => setForgot(true)}
+                >
+                  Забыли пароль?
+                </button>
+              </form>
+            </>
+          )}
         </div>
       </main>
     </div>

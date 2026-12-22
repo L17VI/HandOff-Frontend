@@ -1,4 +1,4 @@
-const root = (import.meta.env.VITE_API_URL || '/api/v1').replace(/\/$/, '')
+export const apiRoot = (import.meta.env.VITE_API_URL || '/api/v1').replace(/\/$/, '')
 const key = 'handoff:refresh'
 let access = ''
 let generation = 0
@@ -12,12 +12,40 @@ export function hasSession() {
   }
 }
 
+async function revoke(refreshToken: string) {
+  const version = generation
+  try {
+    const response = await fetch(apiRoot + '/auth/logout', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refreshToken }),
+      keepalive: true,
+    })
+    if (response.ok) {
+      return
+    }
+  } catch {
+    // Локальный сеанс уже завершён, даже если сервер недоступен.
+  }
+  if (version === generation && !access) {
+    window.dispatchEvent(new Event('handoff:logout-failed'))
+  }
+}
 export function signOut() {
+  const refreshToken = sessionStorage.getItem(key)
+  clearSession()
+  if (refreshToken) {
+    void revoke(refreshToken)
+  }
+}
+export function clearSession(redirect = true) {
   generation++
   refreshing = undefined
   access = ''
   sessionStorage.removeItem(key)
-  window.location.hash = '/login'
+  if (redirect) {
+    window.location.hash = '/login'
+  }
   window.dispatchEvent(new Event('handoff:logout'))
 }
 
@@ -29,22 +57,39 @@ async function send(path: string, method: string, body?: unknown, token?: string
   const version = generation
   let response: Response
   try {
-    response = await fetch(root + path, {
+    response = await fetch(apiRoot + path, {
       method,
       headers: {
         ...(token && { Authorization: 'Bearer ' + token }),
-        ...(body !== undefined && { 'Content-Type': 'application/json' }),
+        ...(body !== undefined &&
+          !(body instanceof FormData) && { 'Content-Type': 'application/json' }),
       },
-      body: JSON.stringify(body),
+      body: body instanceof FormData ? body : JSON.stringify(body),
     })
   } catch {
     throw new Error('Сервер недоступен. Проверьте подключение и повторите попытку.')
+  }
+  if (response.status === 429) {
+    throw new Error('Слишком много попыток. Подождите немного и попробуйте снова.')
+  }
+  if (response.status === 413) {
+    throw new Error('Файл слишком большой. Выберите фото меньшего размера.')
   }
   const data: unknown = await response.json().catch(() => null)
   if (response.ok && data === null && response.status !== 204) {
     throw new Error('Сервер не вернул данные. Проверьте адрес API.')
   }
   if (version !== generation) {
+    if (
+      path === '/auth/refresh' &&
+      response.ok &&
+      data &&
+      typeof data === 'object' &&
+      'refreshToken' in data &&
+      typeof data.refreshToken === 'string'
+    ) {
+      void revoke(data.refreshToken)
+    }
     throw new Error('Сеанс завершён.')
   }
   return { response, data }
@@ -54,7 +99,7 @@ async function authorize(path: string, body: unknown) {
   const { response, data } = await send('/auth/' + path, 'POST', body)
   if (!response.ok) {
     if (path === 'refresh' && [400, 401, 403].includes(response.status)) {
-      signOut()
+      clearSession()
     }
     throw new Error(
       response.status === 401 ? 'Проверьте почту и пароль.' : 'Не удалось войти. Попробуйте позже.',
@@ -106,7 +151,7 @@ export async function api(path: string, method = 'GET', body?: unknown) {
     }
     result = await send(path, method, body, access)
     if (result.response.status === 401) {
-      signOut()
+      clearSession()
     }
   }
   const { response, data } = result
@@ -125,6 +170,25 @@ export async function api(path: string, method = 'GET', body?: unknown) {
         throw new Error(data.message)
       }
       const detail = data.message.toLowerCase()
+      if (response.status === 409 && method === 'DELETE') {
+        throw new Error(
+          'Запись используется. Сначала уберите связанные с ней данные или отправьте её в архив, если это возможно.',
+        )
+      }
+      if (response.status === 409 && path.endsWith('/archive')) {
+        throw new Error(
+          'Есть связанные записи. Проверьте активные бронирования и экземпляры оборудования.',
+        )
+      }
+      if (path === '/files/photos') {
+        throw new Error('Не удалось загрузить фото. Проверьте размер и формат файла.')
+      }
+      if (detail.includes('current password is incorrect')) {
+        throw new Error('Проверьте текущий пароль.')
+      }
+      if (detail.includes('must differ')) {
+        throw new Error('Новый пароль должен отличаться от текущего.')
+      }
       if (detail.includes('email') && detail.includes('already')) {
         throw new Error('Эта почта уже занята.')
       }
@@ -151,4 +215,22 @@ export async function api(path: string, method = 'GET', body?: unknown) {
     throw new Error('Ошибка сервера. Повторите попытку позже.')
   }
   return data
+}
+
+export async function resetPassword(
+  payload: { email: string } | { token: string; newPassword: string },
+) {
+  const confirm = 'token' in payload
+  const { response } = await send(
+    '/auth/password-reset/' + (confirm ? 'confirm' : 'request'),
+    'POST',
+    payload,
+  )
+  if (!response.ok) {
+    throw new Error(
+      confirm
+        ? 'Проверьте пароль или запросите новую ссылку.'
+        : 'Не удалось отправить запрос. Попробуйте позже.',
+    )
+  }
 }

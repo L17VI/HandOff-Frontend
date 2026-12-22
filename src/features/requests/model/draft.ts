@@ -18,7 +18,6 @@ export interface StudentRequest extends RequestDraftData {
   units: { id: string; modelId: string; number: string; storage: string }[]
   status:
     | 'overdue'
-    | 'resolved'
     | 'dispute'
     | 'expired'
     | 'pending'
@@ -46,7 +45,9 @@ export interface StudentRequest extends RequestDraftData {
 }
 
 export interface RequestHistoryEntry {
+  title?: string
   kind:
+    | 'transition'
     | 'submitted'
     | 'rejected'
     | 'approved'
@@ -63,7 +64,7 @@ export interface RequestHistoryEntry {
 
 export type RequestAction =
   | { type: 'receive' }
-  | { type: 'return'; issues: ReturnType<typeof collectIssues> }
+  | { type: 'return'; issues: Awaited<ReturnType<typeof collectIssues>> }
   | { type: 'cancel' }
   | { type: 'extend'; requestedEnd: string; reason: string }
 
