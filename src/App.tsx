@@ -25,10 +25,12 @@ import { hasSession, signOut } from './shared/api/client'
 import { StudentProvider, type StudentData } from './app/StudentData'
 import { StaffApp } from './app/StaffApp'
 import './app/styles/account.css'
+const resetPage = `${import.meta.env.BASE_URL}#/reset-password`
+
 function passwordResetToken() {
   const { hash, pathname, search } = window.location
   const [path, query] = hash.split('?')
-  if (path === '#/reset-password' || pathname === '/reset-password') {
+  if (path === '#/reset-password' || pathname === `${import.meta.env.BASE_URL}reset-password`) {
     return new URLSearchParams(query ?? search).get('token') ?? ''
   }
   return null
@@ -39,12 +41,12 @@ function App() {
     function handleLink() {
       const token = passwordResetToken()
       if (token) {
-        window.history.replaceState(null, '', '/#/reset-password')
+        window.history.replaceState(null, '', resetPage)
       }
       setResetToken(token)
     }
     if (passwordResetToken() !== null) {
-      window.history.replaceState(null, '', '/#/reset-password')
+      window.history.replaceState(null, '', resetPage)
     }
     window.addEventListener('hashchange', handleLink)
     return () => window.removeEventListener('hashchange', handleLink)

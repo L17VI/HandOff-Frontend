@@ -159,3 +159,19 @@ src/
 Общий HTTP-клиент и обработка сетевых ошибок находятся в [shared/api/](./src/shared/api/). Запросы, относящиеся к конкретной области продукта, размещаются в её `api/`.
 
 Файлы, которые импортируются из кода, хранятся в [shared/assets/](./src/shared/assets/). Для ресурсов с постоянным адресом используется [public/](./public/).
+
+## Сборка для стенда /dev/
+
+```bash
+npm ci
+VITE_API_URL=/dev/api/v1 npm run build -- --base=/dev/
+docker build --platform linux/amd64 -t handoff-frontend:ci .
+```
+
+Dockerfile упаковывает готовый каталог `dist`. В контейнере Nginx раздаёт файлы
+по пути `/dev/` на порту 8080. Переменные Vite попадают в клиентский код при
+сборке. Не передавайте в них секреты.
+
+Workflow `frontend.yml` проверяет PR в dev и main. После push в dev он публикует
+проверенный образ в GHCR с тегом `sha-<полный SHA>`. Для первого запуска на VPS
+потребуется открыть доступ на чтение пакета и установить frontend из HandOff-Infra.
